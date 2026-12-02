@@ -1,6 +1,8 @@
 /** Popup and detached diagnostics window share the same interface and RPC layer. */
 import {OUTCOMES} from '../core/transport.js';
 import {renderHowTo} from './help.js';
+import {getHubAddress} from '../core/model.js';
+import {requestHubAccess} from './hub-access.js';
 const $=id=>document.getElementById(id);
 let snapshot=null, dirty=false, refreshing=false, lastRendered='', currentPage='dashboard';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -11,7 +13,7 @@ function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefine
 function addPreset(p={name:'',interval:20,days:Array(7).fill(true)}){
  const row=el('div',undefined,'preset-row');const name=el('input');name.className='preset-name';name.value=p.name;name.placeholder='Preset name';name.setAttribute('aria-label','Preset name');const nlabel=el('label','Preset name');nlabel.append(name);const interval=el('input');interval.type='number';interval.className='preset-interval';interval.min=1;interval.max=86400;interval.value=p.interval;const ilabel=el('label','Interval (seconds)');ilabel.append(interval);const d=el('div',undefined,'days');days.forEach((day,i)=>{const label=el('label');const c=el('input');c.type='checkbox';c.checked=!!p.days[i];label.append(c,document.createTextNode(day));d.append(label);});const remove=el('button','Remove preset');remove.addEventListener('click',()=>{row.remove();dirty=true;});row.append(nlabel,ilabel,d,remove);$('presets').append(row);
 }
-function loadConfig(c){for(const k of ['presetEnabled','scannerEnabled','iscopeEnabled','debug'])$(k).checked=c[k];for(const k of ['apiKey','postUrl','resetTime','logLevel'])$(k).value=c[k];$('presets').replaceChildren();c.presets.forEach(addPreset);dirty=false;}
+function loadConfig(c){for(const k of ['presetEnabled','scannerEnabled','iscopeEnabled','debug'])$(k).checked=c[k];for(const k of ['apiKey','resetTime','logLevel'])$(k).value=c[k];$('postUrl').value=getHubAddress(c.postUrl);$('presets').replaceChildren();c.presets.forEach(addPreset);dirty=false;}
 function readConfig(){const c={};for(const k of ['presetEnabled','scannerEnabled','iscopeEnabled','debug'])c[k]=$(k).checked;for(const k of ['apiKey','postUrl','resetTime','logLevel'])c[k]=$(k).value;c.presets=Array.from($('presets').children).map(row=>({name:row.querySelector('.preset-name').value,interval:Number(row.querySelector('.preset-interval').value),days:[...row.querySelectorAll('.days input')].map(x=>x.checked)}));return c;}
 function renderMetrics(s){const m=s.metrics||{};const list=[['Captured',m.captured||0],['HTTP accepted',m.accepted||0],['Failed',m.failed||0],['Dropped*',m.dropped||0],['Preset switches',m.switches||0],['Mean accepted RTT',m.accepted?`${Math.round(m.httpMs/m.accepted)} ms`:'—'],['In flight',s.active||0],['Waiting',s.waiting||0]];$('metrics').replaceChildren(...list.map(([name,value])=>{const item=el('div');item.append(el('span',name),el('strong',value));return item;}));}
 function renderLogs(force=false){if(!snapshot||currentPage!=='diagnostics')return;const filter=$('filter').value,term=$('search').value.toLowerCase();const rows=snapshot.logs.filter(l=>(filter==='ALL'||l.module===filter)&&JSON.stringify(l).toLowerCase().includes(term));const signature=JSON.stringify(rows);if(!force&&signature===lastRendered)return;lastRendered=signature;const box=$('logs');const old=box.scrollTop;box.replaceChildren(...rows.map(l=>{const time=new Date(l.time).toLocaleTimeString('en-GB',{hour12:false});const details=Object.entries(l.details||{}).map(([k,v])=>`${k}=${v}`).join(' ');return el('div',`${time} [${l.level}] [${l.module}] ${l.event}${details?' · '+details:''}`,`log ${l.level}`);}));box.scrollTop=$('follow').checked?box.scrollHeight:old;$('logSummary').textContent=`${rows.length} shown / ${snapshot.logs.length} retained`;}
@@ -24,7 +26,7 @@ let loaded='';function loadConfigIfChanged(c){const serial=JSON.stringify(c);if(
 async function action(fn){try{await fn();await refresh();}catch(e){notice(e.message,true);}}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.go)));document.querySelectorAll('main input,main select').forEach(n=>{if(!['debug','logLevel','filter','search','follow','showKey','helpLanguage'].includes(n.id))n.addEventListener('input',()=>dirty=true);});$('presets').addEventListener('input',()=>dirty=true);
 $('addPreset').addEventListener('click',()=>{addPreset();dirty=true;});$('showKey').addEventListener('change',()=>{$('apiKey').type=$('showKey').checked?'text':'password';});
-document.querySelectorAll('.save').forEach(b=>b.addEventListener('click',()=>action(async()=>{await rpc('rb4.save',{config:readConfig()});dirty=false;loaded='';notice('Settings saved.');})));
+document.querySelectorAll('.save').forEach(b=>b.addEventListener('click',()=>action(async()=>{const config=readConfig();await requestHubAccess(chrome,config.postUrl);await rpc('rb4.save',{config});dirty=false;loaded='';notice('Settings saved.');})));
 for(const k of ['debug','logLevel'])$(k).addEventListener('change',()=>action(async()=>{await rpc('rb4.debug',{enabled:$('debug').checked,level:$('logLevel').value});notice('Diagnostics updated.');}));
 for(const k of ['filter','search','follow'])$(k).addEventListener('input',()=>renderLogs(true));
 $('clear').addEventListener('click',()=>action(async()=>{await rpc('rb4.clear');notice('Logs cleared.');}));
@@ -46,7 +48,7 @@ $('probe').addEventListener('click',()=>action(async()=>{
       ['Input vs runtime endpoint',r.endpointMatches?'Match':'Mismatch; save settings first'],
       ['Last real POST',r.lastPost?`${r.lastPost.module}: ${r.lastPost.accepted?'Accepted':'Failed'} (HTTP ${r.lastPost.status||'none'}, ${r.lastPost.ms} ms) at ${new Date(r.lastPost.time).toLocaleTimeString('en-GB')}`:'None for this connection in the current browser session'],
       ['Delivery',r.pause?(OUTCOMES[r.pause.code]||'Paused'):'Ready for future captures'],
-      ['API key recognized by RB4','Unverified'],
+      ['API key recognized by RB4','Unverified; unknown keys are ignored by RB4'],
       ['Cache association / insertion','Unverified; check the RB4 Scouter log']
     ];
     if(!r.current)rows.unshift(['Configuration','Changed during probe; run again']);

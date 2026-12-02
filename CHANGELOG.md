@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.1 - Hub connectivity and provider guidance
+
+- Allow reachable remote HTTP(S) Hubs, with optional per-host Chrome access.
+- Display a simple Hub address and silently add ScoutPost for requests.
+- Clarify editable/regenerable API keys, revocation and ignored unknown cache lookups.
+- Use Rage System Limited for corporate credits and references throughout the project.
+- Preserve fire-and-forget acceptance/cache-insertion separation.
+
+
 ## 1.3.0 - standalone window, configurable port and integrated guide
 
 - Open a maximized resizable Suite window directly from the toolbar; focus/reuse it on repeated clicks.
@@ -21,7 +30,7 @@
 - Credited Steering in About and package metadata.
 - Preserved the working 1.2.2 transport and module implementation without new permissions.
 - Included the forum draft, separate unexpected-closure report and branding approval questions.
-- Kept Development build / Experimental pending Darren's preferred release label.
+- Kept Development build / Experimental pending Rage System Limited's preferred release label.
 - Updated the verified installer to accept 1.2.3 while preserving the loaded extension path.
 
 

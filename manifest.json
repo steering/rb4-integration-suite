@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "RB4 Integration Suite (Third-party)",
-  "version": "1.3.0",
-  "description": "Third-party RB4 integration by Steering: scanner, presets, iScope and local diagnostics.",
+  "version": "1.3.1",
+  "description": "Third-party RB4 integration by Steering: scanner, presets, iScope and connection diagnostics.",
   "minimum_chrome_version": "120",
   "permissions": [
     "storage",
@@ -81,5 +81,9 @@
     "128": "assets/ragebot.png"
   },
   "author": "Steering",
-  "homepage_url": "https://github.com/steering/rb4-integration-suite"
+  "homepage_url": "https://github.com/steering/rb4-integration-suite",
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ]
 }

@@ -17,17 +17,21 @@ export const DEFAULTS = Object.freeze({
   resetTime: '03:00', presets: []
 });
 
-/** Restrict delivery to local RB4 HTTP; preserve the user's selected port. */
+/** Accept a reachable HTTP(S) Hub; append its route without asking the user. */
 export function normalizeEndpoint(value) {
   let u;
-  try{u=new URL(value || ENDPOINT);}catch{throw new Error('Use http://localhost:PORT/ScoutPost with your RB4 Hub port.');}
-  if (u.protocol !== 'http:' || !['localhost','127.0.0.1'].includes(u.hostname) || u.username || u.password || u.port==='0') {
-    throw new Error('Use a local HTTP Hub address and a port from 1 to 65535.');
+  try{u=new URL(String(value || ENDPOINT).trim());}catch{throw new Error('Enter a Hub address such as http://localhost:81 or http://server:8080.');}
+  if (!['http:','https:'].includes(u.protocol) || !u.hostname || u.username || u.password || u.port==='0') {
+    throw new Error('Use an HTTP or HTTPS Hub address without URL credentials, on a port from 1 to 65535.');
   }
   // Normalize old route values while preserving the configured host and port.
   u.pathname='/ScoutPost';u.search='';u.hash='';
   return u.href;
 }
+/** Keep the UI address simple, including when an older config stored ScoutPost. */
+export function getHubAddress(value){return new URL(normalizeEndpoint(value)).origin;}
+/** Chrome host permissions cover the selected host and scheme, across ports. */
+export function getHubPermissionOrigin(value){const u=new URL(normalizeEndpoint(value));return u.protocol+'//'+u.hostname+'/*';}
 export function normalizeConfig(value = {}) {
   const v = {...DEFAULTS, ...value};
   const inputKey = String(v.apiKey || '').trim();

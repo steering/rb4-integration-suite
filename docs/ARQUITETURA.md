@@ -41,7 +41,7 @@ O worker existe sob demanda: não é um processo permanentemente ligado. O estad
 | Scanner | `Data`, `apiKey`, `Type: 1`, `Version: 2` |
 | iScope | `Data`, `ApiKey`, `Type: 10`, `Version: 1`, `Url` |
 
-Os nomes e a capitalização são preservados conforme os módulos originais comparados. `Data` contém o texto codificado em UTF-8 e depois Base64. No iScope, a normalização de JSON segue o comportamento do módulo de origem. A transmissão é POST com Content-Type application/json para o destino HTTP local configurado, por exemplo `http://localhost:81/ScoutPost`, preservando a porta escolhida.
+Os nomes e a capitalização são preservados conforme os módulos originais comparados. `Data` contém o texto codificado em UTF-8 e depois Base64. No iScope, a normalização de JSON segue o comportamento do módulo de origem. A transmissão é POST com Content-Type application/json para o destino HTTP local ou remoto configurado, por exemplo `http://localhost:81/ScoutPost`, preservando a porta escolhida.
 
 Base64 é codificação, não criptografia. A chave vai no JSON enviado ao Hub local porque faz parte do contrato. O worker não segue redirecionamentos nem envia credenciais de sessão/cookies ao Hub. O `Url` do iScope é parte do contrato e pode conter informações da URL da página; ele não é copiado para os logs da Suite.
 
@@ -80,7 +80,7 @@ O GET de diagnóstico verifica resposta HTTP e, quando recebe 405 com Allow: POS
 
 HTTP 2xx e `success:true` indicam aceitação da requisição. Se o RB4 responder antes de terminar a importação e falhar depois em `SiteHandler.GetCache`, a extensão não observa essa exceção. A confirmação final é o registro aparecer no cache correto e o log do servidor não registrar a falha no mesmo teste.
 
-O servidor gRPC do RB4, citado no console como porta **7211**, pertence à comunicação cliente/servidor do RB4. O fluxo desta extensão usa o Hub **HTTP na porta local configurada**; 81 é apenas o valor inicial/exemplo. `MessageHandler disposed.` no console, isoladamente, não comprova que a extensão causou um fechamento do RB4.
+O servidor gRPC do RB4, citado no console como porta **7211**, pertence à comunicação cliente/servidor do RB4. O fluxo desta extensão usa o Hub **HTTP no endereço local ou remoto e na porta configurada**; 81 é apenas o valor inicial/exemplo. `MessageHandler disposed.` no console, isoladamente, não comprova que a extensão causou um fechamento do RB4.
 
 O clique no ícone usa `core/window.js` para abrir uma janela maximizada ou focar a existente. Não há mais default_popup. O módulo `ui/help.js` contém o How To em inglês e português. A autoria é Steering e o About declara que a extensão é de terceiros, com suporte pelo projeto.
 
@@ -98,9 +98,14 @@ O clique no ícone usa `core/window.js` para abrir uma janela maximizada ou foca
 | modules/bridge.js | Comunicação da página com o worker |
 | modules/preset.js | Execução dos cliques e solicitação de planos |
 | ui/ | Configuração, painel e exportação |
-| tests/ | 44 testes automatizados com dados artificiais |
+| tests/ | 48 testes automatizados com dados artificiais |
 | Install-Update.ps1 | Atualização verificada, backup e restauração |
 
 ## 9. Escopo validado
 
 O usuário confirmou o funcionamento do fluxo i5c0ut após a chave atual da integração do RB4 ser salva na Suite. Uma janela observada do Scouter teve 12 pacotes iniciados e finalizados sem novos erros após os erros GetCache anteriores. Os outros fluxos têm testes automatizados, sem confirmação ao vivo nesta sessão. O relato de fechamento inesperado do RB4 é um problema separado e ainda sem causa determinada.
+
+
+## Correções da versão 1.3.1
+
+O Hub pode estar em outro computador, desde que o Chrome alcance o endereço e a porta. O usuário informa apenas esse endereço; a Suite acrescenta ScoutPost. Hosts remotos são autorizados individualmente pelo Chrome ao salvar. O GUID da API Key pode ser alterado ou regenerado: ele consulta a lista de caches associados, e chaves desconhecidas são ignoradas pelo RB4. A referência corporativa é Rage System Limited.

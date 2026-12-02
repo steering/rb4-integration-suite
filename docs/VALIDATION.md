@@ -1,13 +1,17 @@
-# Validation — 1.3.0
+# Validation - 1.3.1
 
-44 automated tests passed in Node 24. Syntax/manifest/UI checks and installer preflight passed. Interface integration checks used headless Chrome with a mocked extension API: all eight pages, English and Portuguese How To, port editing and widths 1366, 768 and 390, with no horizontal overflow or page runtime errors. These UI checks do not run against a real RB4 server.
+48 automated tests passed in Node 24. Syntax, manifest, resource, UI-control and package checksum checks passed. Installer preflight was verified against a disposable supported installation.
 
-New tests cover standalone window creation/reuse/restoration, rapid repeated clicks, foreign extension windows, arbitrary valid local ports, invalid/remote targets, use of the saved port in real worker POSTs and GET diagnostics, and guide content/rendering. The prior tests cover payload contracts, GUID normalization, UTF-8/Base64, hooks, queues, scheduling, response limits and recovery.
+The 1.3.1 tests cover local/remote HTTP(S) addresses, configurable ports, base/legacy/mistyped route normalization to one ScoutPost, simplified displayed addresses, host-specific optional permission grants/denials and worker POST/GET requests to a remote HTTPS target. All network responses are mocked: these checks do not establish live remote Hub connectivity.
 
-The original live confirmation was for the earlier 1.2.2 scanner flow in RB4 4.0.0.3944 after matching the current integration key. One Scouter window contained 12 started/completed packets without new errors, followed by the user's explicit confirmation. That does not establish the precise null object in GetCache or long-term stability. iScope and preset rotation have automated coverage but no live confirmation in this session.
+Headless Chrome interface checks use a mocked extension API: all eight pages, English and Portuguese How To, remote-address saving, denied access preserving the saved configuration and responsive widths 1366, 768 and 390 without horizontal overflow or page errors. Browser permission dialogs are mocked rather than opened.
 
-Darren confirmed that the Scout Endpoint is fire and forget: queued processing may occur after the HTTP response. Cache insertion cannot be inferred from HTTP acceptance.
+The existing tests cover standalone window creation/reuse/restoration, payload contracts, GUID normalization, UTF-8/Base64, page hooks, bounded queues, key-change recovery, preset scheduling, response limits and sanitized diagnostics.
 
-The reported unexpected RB4 closures remain a separate unresolved issue. Disposal messages alone are not a crash diagnosis. See SUPPORT.md for the vendor ticket and crash-dump boundary.
+The original live confirmation was for the earlier 1.2.2 scanner flow in RB4 4.0.0.3944 after matching the current integration key. One Scouter window contained 12 started/completed packets without new errors, followed by the user's explicit confirmation. iScope and preset rotation have automated coverage but no live confirmation in this session.
 
-The installed E: extension is not modified by preparing this release. The updater preserves its loaded folder/identity, validates files and creates a backup.
+Rage System Limited confirmed that the Scout Endpoint is fire and forget: queued processing may occur after the HTTP response. Cache insertion cannot be inferred from HTTP acceptance. Unknown API keys have no associated caches and are ignored by RB4.
+
+Unexpected RB4 closures remain a separate unresolved issue. Disposal messages alone are not a crash diagnosis. See SUPPORT.md for the vendor ticket and crash-dump boundary.
+
+The installed E: extension is not modified while preparing a release. The updater preserves its loaded folder/identity, validates files and creates a backup.

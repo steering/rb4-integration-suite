@@ -16,7 +16,7 @@ export function checkPackage({checksums=false}={}){
  if(new Set(ids).size!==ids.length)throw new Error('Duplicate interface IDs');
  for(const m of app.matchAll(/\$\('([^']+)'\)/g))if(!ids.includes(m[1]))throw new Error('Missing UI control: '+m[1]);
  for(const id of ['dashboard','preset','scanner','iscope','connection','diagnostics','howto','about'])if(!ids.includes(id))throw new Error('Missing navigation page: '+id);
- if(!html.includes('Rage does not handle support queries')||!html.includes('Steering'))throw new Error('Missing third-party support/author notice');
+ if(!html.includes('Rage System Limited does not handle support queries')||!html.includes('Steering'))throw new Error('Missing third-party support/author notice');
  if(!read('LICENSE').includes('Version 3, 29 June 2007'))throw new Error('Missing complete GPL v3 text');
  for(const file of ['README.md','README.pt-BR.md','THIRD_PARTY_NOTICES.md','SUPPORT.md','CONTRIBUTING.md'])if(!read(file).trim())throw new Error('Missing project document: '+file);
  let syntax=0;for(const file of listFiles().filter(f=>f.endsWith('.js'))){const r=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});if(r.status!==0)throw new Error('Syntax error in '+path.relative(root,file)+'\n'+r.stderr);syntax++;}

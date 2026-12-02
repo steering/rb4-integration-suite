@@ -12,7 +12,7 @@ flowchart TD
     HookI --> Bridge
     Bridge --> Worker["Service worker: validation and queue"]
     UI["Suite interface"] --> Worker
-    Worker --> Hub["HTTP Hub: localhost:81/ScoutPost"]
+    Worker --> Hub["HTTP(S) Hub: selected host and port"]
     Hub --> Cache["RB4 importer and cache"]
     Worker --> Preset["PresetClicker: selection and Apply"]
     Preset --> Scout
@@ -41,9 +41,9 @@ The service worker runs on demand; it is not a permanently running background pr
 | Scanner | `Data`, `apiKey`, `Type: 1`, `Version: 2` |
 | iScope | `Data`, `ApiKey`, `Type: 10`, `Version: 1`, `Url` |
 
-Field names and capitalization follow the original modules that were compared during development. `Data` contains text encoded as UTF-8 and then Base64. For iScope, JSON normalization follows the source module's behavior. Both flows use POST with `Content-Type: application/json` to the configured local HTTP endpoint, for example `http://localhost:81/ScoutPost` (other ports are preserved).
+Field names and capitalization follow the original modules that were compared during development. `Data` contains text encoded as UTF-8 and then Base64. For iScope, JSON normalization follows the source module's behavior. Both flows use POST with `Content-Type: application/json` to the configured reachable HTTP(S) endpoint, for example `http://localhost:81/ScoutPost` (other ports are preserved).
 
-Base64 is encoding, not encryption. The API key is included in the JSON sent to the local Hub because it is part of the protocol. The worker does not follow redirects or send session credentials/cookies to the Hub. The iScope `Url` field is required by its contract and may contain information from the captured response URL; that field is not copied into the Suite's diagnostic logs.
+Base64 is encoding, not encryption. The API key is included in the JSON sent to the configured Hub because it is part of the protocol. The worker does not follow redirects or send session credentials/cookies to the Hub. The iScope `Url` field is required by its contract and may contain information from the captured response URL; that field is not copied into the Suite's diagnostic logs.
 
 ## 4. Queue, limits and failure handling
 
@@ -88,7 +88,7 @@ The actual API key remains in extension-local configuration because it is needed
 
 HTTP 2xx with `success:true` confirms request acceptance. If RB4 returns that response before completing an import and subsequently fails inside `SiteHandler.GetCache`, the extension cannot observe the later exception. Final confirmation requires the record to appear in the correct cache and the corresponding server log to show no failure during the same test.
 
-RB4's gRPC server, reported in the console on port **7211**, belongs to RB4 client/server communication. This extension communicates with the **HTTP Hub on the configured local port**; 81 is only the default/example. The console message `MessageHandler disposed.` alone does not establish that the extension caused RB4 to close.
+RB4's gRPC server, reported in the console on port **7211**, belongs to RB4 client/server communication. This extension communicates with the **HTTP Hub at the configured local or remote address and port**; 81 is only the default/example. The console message `MessageHandler disposed.` alone does not establish that the extension caused RB4 to close.
 
 ## 8. File map
 
@@ -106,7 +106,7 @@ RB4's gRPC server, reported in the console on port **7211**, belongs to RB4 clie
 | `modules/bridge.js` | Page-to-worker communication |
 | `modules/preset.js` | Site clicks and scheduling-plan requests |
 | `ui/` | Configuration, dashboard and export |
-| `tests/` | 44 automated tests using synthetic data |
+| `tests/` | 48 automated tests using synthetic data |
 | `Install-Update.ps1` | Verified update, backup and rollback |
 
 ## 9. Validation scope
@@ -114,3 +114,8 @@ RB4's gRPC server, reported in the console on port **7211**, belongs to RB4 clie
 The user confirmed that the i5c0ut flow worked after the current RB4 integration API key was saved in the Suite. One observed Scouter window contained 12 packets that started and ended without new errors following the earlier GetCache failures. This does not identify the precise null object in the server or establish long-term stability.
 
 The other flows have automated coverage but were not confirmed live in this session. Unexpected RB4 closures are a separate unresolved report. Authorship of the consolidated Suite is credited to **Steering**. The code is distributed under GPL-3.0, source/asset credits are preserved, and the About page states that Rage does not handle support for this third-party extension.
+
+
+## 1.3.1 clarification
+
+The Hub may run on another computer if Chrome can reach its address and port. Users enter the base address; the Suite adds ScoutPost. Remote access is requested per host/protocol when saving. The API Key GUID can be edited or regenerated, and looks up associated caches; RB4 ignores unknown keys. Corporate attribution is Rage System Limited.

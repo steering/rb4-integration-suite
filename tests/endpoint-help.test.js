@@ -8,10 +8,10 @@ test('custom local ports remain configurable, including HTTP default and high po
   }
   assert.equal(normalizeEndpoint('http://127.0.0.1:8081/'),'http://127.0.0.1:8081/ScoutPost');
 });
-test('invalid ports, redirects to remote hosts and URL credentials cannot become delivery targets',()=>{
-  for(const url of ['http://localhost:0/','http://localhost:65536/','http://localhost:-1/','http://localhost:abc/','http://example.com:81/','http://localhost.example.com/','http://user:password@localhost:81/','https://localhost:81/','file:///ScoutPost'])assert.throws(()=>normalizeEndpoint(url));
+test('invalid ports, non-HTTP protocols and URL credentials cannot become delivery targets',()=>{
+  for(const url of ['http://localhost:0/','http://localhost:65536/','http://localhost:-1/','http://localhost:abc/','http://user:password@localhost:81/','file:///ScoutPost','ftp://server.example','javascript:alert(1)'])assert.throws(()=>normalizeEndpoint(url));
 });
-test('both guides explain the real RB4-generated GUID, cache association, configurable port and support boundary',()=>{
+test('both guides explain the configured RB4 integration GUID, cache association, configurable port and support boundary',()=>{
   for(const language of ['en','pt-BR']){const text=JSON.stringify(GUIDES[language]);for(const term of ['Settings','Integrations','New Account','API Key','Caches','Default Cache','Save settings','Run diagnostics','ScoutPost','Steering'])assert.ok(text.includes(term),language+': '+term);assert.equal(GUIDES[language].length,8);}
 });
 test('guide rendering uses text nodes, provides navigation and supports both languages',()=>{

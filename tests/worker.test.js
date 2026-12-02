@@ -90,12 +90,12 @@ test('worker restart retains pause and latest POST for the same connection only'
  await import('../service-worker.js?restart-paused');const s=(await send('rb4.get')).value;assert.equal(s.transport.pause.code,'rb4_rejected');assert.equal(s.transport.lastPost.accepted,false);
  const before=posted.length;await send('rb4.capture',{module:'SCANNER',body:'REAL_PACKET'},page(1));assert.equal(posted.length,before);
 });
-test('the saved custom port is used by both real POSTs and read-only diagnostics',async()=>{
+test('a remote HTTPS base address is used by worker POSTs and read-only diagnostics',async()=>{
  const base=(await send('rb4.get')).value.config;
- await send('rb4.save',{config:{...base,postUrl:'http://localhost:8088/old'}});
+ await send('rb4.save',{config:{...base,postUrl:'https://hub.example:8443'}});
  reply=()=>new Response('{"success":true}');
- await send('rb4.capture',{module:'SCANNER',body:'REAL_PACKET'},page(1));await idle();assert.equal(posted.at(-1).url,'http://localhost:8088/ScoutPost');
- const report=(await send('rb4.test',{formKey:base.apiKey,formUrl:'http://localhost:8088/ScoutPost'})).value;assert.equal(report.endpointMatches,true);assert.equal(posted.at(-1).url,'http://localhost:8088/ScoutPost');assert.equal(posted.at(-1).opts.method,'GET');
+ await send('rb4.capture',{module:'SCANNER',body:'REAL_PACKET'},page(1));await idle();assert.equal(posted.at(-1).url,'https://hub.example:8443/ScoutPost');
+ const report=(await send('rb4.test',{formKey:base.apiKey,formUrl:'https://hub.example:8443/ScoutPost'})).value;assert.equal(report.endpointMatches,true);assert.equal(posted.at(-1).url,'https://hub.example:8443/ScoutPost');assert.equal(posted.at(-1).opts.method,'GET');
  assert.equal((await send('rb4.test',{formKey:base.apiKey,formUrl:'http://localhost:81/ScoutPost'})).value.endpointMatches,false);
 });
 test('invalid legacy key at startup disables capture and preserves preset settings',async()=>{
