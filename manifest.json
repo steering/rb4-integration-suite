@@ -1,0 +1,85 @@
+{
+  "manifest_version": 3,
+  "name": "RB4 Integration Suite (Third-party)",
+  "version": "1.3.0",
+  "description": "Third-party RB4 integration by Steering: scanner, presets, iScope and local diagnostics.",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*.iscout.club/*",
+    "https://*.i5c0ut.club/*",
+    "http://*.iscope.online/*",
+    "https://*.iscope.online/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open RB4 Integration Suite",
+    "default_icon": {
+      "16": "assets/ragebot.png",
+      "32": "assets/ragebot.png",
+      "48": "assets/ragebot.png",
+      "128": "assets/ragebot.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.iscout.club/*",
+        "https://*.i5c0ut.club/*"
+      ],
+      "js": [
+        "modules/scanner-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "http://*.iscope.online/*",
+        "https://*.iscope.online/*"
+      ],
+      "js": [
+        "modules/iscope-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*.iscout.club/*",
+        "https://*.i5c0ut.club/*"
+      ],
+      "js": [
+        "modules/bridge.js",
+        "modules/preset.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "http://*.iscope.online/*",
+        "https://*.iscope.online/*"
+      ],
+      "js": [
+        "modules/bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "16": "assets/ragebot.png",
+    "32": "assets/ragebot.png",
+    "48": "assets/ragebot.png",
+    "128": "assets/ragebot.png"
+  },
+  "author": "Steering",
+  "homepage_url": "https://github.com/steering/rb4-integration-suite"
+}

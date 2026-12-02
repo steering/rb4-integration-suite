@@ -1,0 +1,106 @@
+# Arquitetura da RB4 Integration Suite
+
+## Visão geral
+
+A Suite é uma extensão Chrome Manifest V3, escrita em JavaScript, com uma interface de configuração, módulos de captura na página e um service worker central. Ela reúne três funções: captura do i5c0ut, captura do iScope e rotação de presets. O Hub do RB4 é um processo externo à extensão e executa a importação para o cache.
+
+```mermaid
+flowchart TD
+    Scout["i5c0ut: WebSocket"] --> HookS["Hook do scanner: MAIN"]
+    Scope["iScope: Fetch/XHR"] --> HookI["Hook do iScope: MAIN"]
+    HookS --> Bridge["Bridge: mundo isolado"]
+    HookI --> Bridge
+    Bridge --> Worker["Service worker: validação e fila"]
+    UI["Interface da Suite"] --> Worker
+    Worker --> Hub["Hub HTTP: localhost:81/ScoutPost"]
+    Hub --> Cache["Importador e cache do RB4"]
+    Worker --> Preset["PresetClicker: seleção e Apply"]
+    Preset --> Scout
+```
+
+## 1. Dois contextos dentro do navegador
+
+Os hooks `scanner-main.js` e `iscope-main.js` executam no mundo **MAIN** da página para observar as APIs de rede usadas por ela. O scanner intercepta a leitura de mensagens WebSocket de texto preservando o retorno nativo e evitando capturar duas vezes o mesmo evento. O iScope observa Fetch/XHR e lê uma cópia limitada da resposta, sem esperar a leitura da cópia para devolver a resposta Fetch original ao site.
+
+O `bridge.js` executa no mundo isolado da extensão. Ele recebe mensagens da própria janela e origem, verifica o módulo e os limites e as encaminha por `chrome.runtime.sendMessage`. Os hooks recebem somente o sinal de habilitação. A API Key não é enviada ao JavaScript da página.
+
+Mensagens da página podem ser simuladas por scripts da própria página; por isso o bridge não é uma barreira de autenticação. A validação do remetente, da origem, do tipo e do tamanho também acontece no worker.
+
+## 2. Service worker central
+
+`service-worker.js` controla a configuração, arbitra a aba que pode alternar presets, recebe as capturas e faz os POSTs ao Hub. As mudanças de configuração e fila de presets são serializadas para reduzir conflitos entre abas e janelas da interface.
+
+O remetente da captura precisa ser a aba principal de um domínio permitido e o módulo precisa estar habilitado. A configuração persistente fica em `chrome.storage.local`, com acesso restrito aos contextos confiáveis da extensão. As páginas recebem as flags de habilitação, não a chave.
+
+O worker existe sob demanda: não é um processo permanentemente ligado. O estado de configuração e a fila de presets são persistidos. Trabalho HTTP ainda pendente fica em memória e pode se perder se o worker encerrar.
+
+## 3. Contrato com o RB4
+
+| Fluxo | Campos do objeto JSON |
+| --- | --- |
+| Scanner | `Data`, `apiKey`, `Type: 1`, `Version: 2` |
+| iScope | `Data`, `ApiKey`, `Type: 10`, `Version: 1`, `Url` |
+
+Os nomes e a capitalização são preservados conforme os módulos originais comparados. `Data` contém o texto codificado em UTF-8 e depois Base64. No iScope, a normalização de JSON segue o comportamento do módulo de origem. A transmissão é POST com Content-Type application/json para o destino HTTP local configurado, por exemplo `http://localhost:81/ScoutPost`, preservando a porta escolhida.
+
+Base64 é codificação, não criptografia. A chave vai no JSON enviado ao Hub local porque faz parte do contrato. O worker não segue redirecionamentos nem envia credenciais de sessão/cookies ao Hub. O `Url` do iScope é parte do contrato e pode conter informações da URL da página; ele não é copiado para os logs da Suite.
+
+## 4. Fila, limites e tratamento de falhas
+
+- Até **3 POSTs simultâneos** e **32 pacotes no total**, incluindo os ativos.
+- Até **2 milhões de caracteres** por captura.
+- iScope: até **4 leitores Fetch** e limite de **4 milhões de bytes** na leitura de cada cópia.
+- Timeout de POST: **10 segundos**.
+- Resposta do Hub limitada a **64 KiB**.
+- Diagnóstico GET: timeout de **5 segundos**.
+
+O worker valida a chave como um único GUID não nulo e normaliza os formatos comuns .NET para o formato canônico. A normalização não comprova o vínculo da chave a um cache.
+
+`core/transport.js` distingue 404, acesso negado, erros de servidor, rejeição explícita, respostas sem confirmação, timeout e falhas de rede. Se uma resposta HTTP 200 incluir uma exceção reconhecível de cache, também é tratada como falha. O conteúdo da resposta não é retido nos diagnósticos.
+
+Uma falha explícita pausa os envios futuros dos dois módulos, descarta a fila pendente e não faz replay. Até três POSTs já ativos podem terminar. **Resume future captures** libera capturas futuras. Essa escolha evita reenviar dados sem uma garantia documentada de idempotência do servidor.
+
+Pausa e último POST ficam em `chrome.storage.session`, associados a um SHA-256 da configuração de conexão para impedir a reutilização do estado de outra chave/configuração. O digest não autentica o servidor nem substitui a chave. A alteração da chave ou das flags de captura inicia uma nova revisão e invalida os pacotes pendentes anteriores.
+
+## 5. PresetClicker
+
+O módulo da página pede ao worker um plano. Uma aba elegível detém a rotação por vez. O worker calcula os presets válidos para o dia considerando o reset configurado no horário local, retorna o nome e um token temporário, e o módulo interage com **Presets list → preset → Apply**.
+
+Após a tentativa, o módulo devolve o resultado. O worker grava o próximo índice, o prazo e o último recarregamento antes de autorizar uma recarga. Existe uma proteção de 20 segundos entre recargas. Se não encontrar o preset ou Apply, a implementação avança a fila sem recarregar e registra um aviso. Uma operação pendente expira após 15 segundos. Esse mecanismo não comprova que o site aplicou o filtro; apenas registra a execução dos cliques e o estado da fila.
+
+## 6. Interface e observabilidade
+
+A janela ampla e redimensionável usa os arquivos `ui/index.html`, `ui/app.js` e `ui/theme.css`. Enquanto aberta e visível, a interface consulta o worker a cada segundo para atualizar métricas, status e eventos. O relatório de **Run diagnostics** é atualizado somente quando o usuário executa essa consulta novamente.
+
+O GET de diagnóstico verifica resposta HTTP e, quando recebe 405 com Allow: POST, identifica a disponibilidade declarada da rota POST. Também compara as chaves de formulário, armazenamento e runtime sem incluí-las no relatório. Ele não envia registros de teste nem valida o cache.
+
+`core/diagnostics.js` mantém até 500 eventos por sessão, registra apenas metadados numéricos/booleanos nos detalhes e usa mensagens fixas. WARN e ERROR continuam disponíveis com debug desligado. Contagens de descarte do bridge podem ser amostradas. O export JSON inclui métricas, eventos e estado redigido do transporte; não contém a chave ou os corpos de requisição/resposta.
+
+## 7. Fronteira entre extensão e servidor
+
+HTTP 2xx e `success:true` indicam aceitação da requisição. Se o RB4 responder antes de terminar a importação e falhar depois em `SiteHandler.GetCache`, a extensão não observa essa exceção. A confirmação final é o registro aparecer no cache correto e o log do servidor não registrar a falha no mesmo teste.
+
+O servidor gRPC do RB4, citado no console como porta **7211**, pertence à comunicação cliente/servidor do RB4. O fluxo desta extensão usa o Hub **HTTP na porta local configurada**; 81 é apenas o valor inicial/exemplo. `MessageHandler disposed.` no console, isoladamente, não comprova que a extensão causou um fechamento do RB4.
+
+O clique no ícone usa `core/window.js` para abrir uma janela maximizada ou focar a existente. Não há mais default_popup. O módulo `ui/help.js` contém o How To em inglês e português. A autoria é Steering e o About declara que a extensão é de terceiros, com suporte pelo projeto.
+
+## 8. Mapa de arquivos
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| manifest.json | Permissões, domínios e pontos de entrada |
+| core/model.js | Configuração, GUID, payloads e planejamento de presets |
+| core/transport.js | Classificação limitada das respostas do Hub |
+| core/diagnostics.js | Eventos, contadores e persistência de sessão |
+| service-worker.js | Coordenação, validação, fila HTTP e RPC |
+| modules/scanner-main.js | Hook WebSocket no i5c0ut |
+| modules/iscope-main.js | Hooks Fetch/XHR no iScope |
+| modules/bridge.js | Comunicação da página com o worker |
+| modules/preset.js | Execução dos cliques e solicitação de planos |
+| ui/ | Configuração, painel e exportação |
+| tests/ | 44 testes automatizados com dados artificiais |
+| Install-Update.ps1 | Atualização verificada, backup e restauração |
+
+## 9. Escopo validado
+
+O usuário confirmou o funcionamento do fluxo i5c0ut após a chave atual da integração do RB4 ser salva na Suite. Uma janela observada do Scouter teve 12 pacotes iniciados e finalizados sem novos erros após os erros GetCache anteriores. Os outros fluxos têm testes automatizados, sem confirmação ao vivo nesta sessão. O relato de fechamento inesperado do RB4 é um problema separado e ainda sem causa determinada.

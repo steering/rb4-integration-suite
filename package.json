@@ -1,0 +1,24 @@
+{
+  "name": "rb4-integration-suite",
+  "version": "1.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/check-package.js",
+    "package": "node scripts/package.js"
+  },
+  "author": "Steering",
+  "license": "GPL-3.0-only",
+  "description": "Third-party RB4 integration by Steering: scanner, presets, iScope and local diagnostics.",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/steering/rb4-integration-suite.git"
+  },
+  "bugs": {
+    "url": "https://github.com/steering/rb4-integration-suite/issues"
+  }
+}

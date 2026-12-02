@@ -1,0 +1,58 @@
+# Changelog
+
+## 1.3.0 - standalone window, configurable port and integrated guide
+
+- Open a maximized resizable Suite window directly from the toolbar; focus/reuse it on repeated clicks.
+- Apply the supplied Ragebot assets and responsive layout.
+- Preserve the user-selected local HTTP port for POSTs and GET diagnostics.
+- Add the English/Portuguese How To for RB4-generated keys, cache linking and module setup.
+- Credit Steering and clearly identify third-party development/support.
+- Distribute code under GPL-3.0-only and preserve upstream/asset notices.
+- Add 9 focused tests, for a total of 44 passing tests; check all UI pages at desktop/tablet/mobile widths.
+- Prepare GitHub documentation, issue templates, CI and reproducible packaging.
+
+
+## 1.2.3 - usage documentation and author attribution
+
+- Added a full Portuguese installation/configuration/use guide and an English quick guide.
+- Added a detailed architecture reference and the live scanner validation outcome.
+- Credited Steering in About and package metadata.
+- Preserved the working 1.2.2 transport and module implementation without new permissions.
+- Included the forum draft, separate unexpected-closure report and branding approval questions.
+- Kept Development build / Experimental pending Darren's preferred release label.
+- Updated the verified installer to accept 1.2.3 while preserving the loaded extension path.
+
+
+## 1.2.2 - validated transport and recovery
+
+- Validate and normalize a non-zero RB4 API GUID before capture can be enabled.
+- Preserve presets when a legacy saved key is invalid; disable capture for review.
+- Classify bounded Hub replies, including explicit cache failures within HTTP 200.
+- Pause delivery after a failed/unconfirmed POST; retain state across worker restarts.
+- Resume only future real captures from the extension; never replay failed packets.
+- Keep HTTP acceptance separate from cache insertion and key recognition.
+- Support both iscout.club and i5c0ut.club with exact domain boundaries.
+- Verify POST availability only from HTTP 405 with Allow: POST during GET probes.
+- Preserve original payload fields, types, versions and the localhost:81 endpoint.
+- Add mocked transport, queue, restart and page-hook regression coverage.
+
+
+## 1.2.1 — connection diagnostics
+
+- Replaced the GET-only connection result with a read-only diagnostic report.
+- Compare the saved, runtime and unsaved form keys without revealing them.
+- Report canonical GUID format and the most recent real POST for the current connection revision.
+- Explicitly distinguish HTTP acceptance from RB4 key recognition and cache insertion.
+- No synthetic packets, new permissions or changes to the scout payload contracts.
+- Added mocked connection-diagnostics regression coverage.
+
+## 1.2.0 — experimental
+
+- Unified the three modules in one Manifest V3 extension and one privileged worker.
+- Added RB4-inspired light-blue navigation, dashboard and shared connection settings.
+- Added live popup diagnostics, detached monitor, log levels, module filter, search, sanitized JSON export and counters.
+- Fixed queue position and next execution persistence before reload; added single-tab ownership and reset-boundary scheduling.
+- Removed API key exposure to main-world hooks and restricted the destination to RB4 loopback port 81.
+- Added bounded concurrency, payload limits, HTTP timeout, explicit response validation, and no automatic retries.
+- Added English technical documentation and automated tests.
+- Known limitations: live RB4/cache validation pending; no cross-origin iScope capture; no automatic migration of old extension settings; diagnostic/session data and pending HTTP work are not durable across browser restart.

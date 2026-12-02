@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: RB4 client/server crash guidance
+    url: https://help.rage.systems/showthread.php?tid=2723
+    about: Darren's RB4 crash-dump instructions; extension support remains in this repository.

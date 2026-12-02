@@ -1,0 +1,98 @@
+/** Shared pure functions. No browser APIs, so the core can be unit tested. */
+export const ENDPOINT = 'http://localhost:81/ScoutPost';
+export const LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG', 'TRACE'];
+export const MAX_CHARS = 2_000_000;
+const SCANNER_HOSTS = ['iscout.club', 'i5c0ut.club'];
+/** Accept the common .NET Guid forms, then transmit a single canonical GUID. */
+export function normalizeApiKey(value) {
+  let key=String(value??'').trim();
+  if ((key.startsWith('{')&&key.endsWith('}'))||(key.startsWith('(')&&key.endsWith(')'))) key=key.slice(1,-1);
+  if (/^[0-9a-f]{32}$/i.test(key)) key=key.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(key)||/^0{8}(?:-0{4}){3}-0{12}$/.test(key)) return null;
+  return key.toLowerCase();
+}
+export const DEFAULTS = Object.freeze({
+  presetEnabled: false, scannerEnabled: false, iscopeEnabled: false,
+  apiKey: '', postUrl: ENDPOINT, debug: false, logLevel: 'DEBUG',
+  resetTime: '03:00', presets: []
+});
+
+/** Restrict delivery to local RB4 HTTP; preserve the user's selected port. */
+export function normalizeEndpoint(value) {
+  let u;
+  try{u=new URL(value || ENDPOINT);}catch{throw new Error('Use http://localhost:PORT/ScoutPost with your RB4 Hub port.');}
+  if (u.protocol !== 'http:' || !['localhost','127.0.0.1'].includes(u.hostname) || u.username || u.password || u.port==='0') {
+    throw new Error('Use a local HTTP Hub address and a port from 1 to 65535.');
+  }
+  // Normalize old route values while preserving the configured host and port.
+  u.pathname='/ScoutPost';u.search='';u.hash='';
+  return u.href;
+}
+export function normalizeConfig(value = {}) {
+  const v = {...DEFAULTS, ...value};
+  const inputKey = String(v.apiKey || '').trim();
+  const apiKey = normalizeApiKey(inputKey)??inputKey;
+  if (apiKey.length > 1024) throw new Error('API key is too long.');
+  if ((v.scannerEnabled || v.iscopeEnabled) && !apiKey) throw new Error('Enter an RB4 API key before enabling data capture.');
+  if ((v.scannerEnabled || v.iscopeEnabled) && !normalizeApiKey(apiKey)) throw new Error('Use one valid, non-zero RB4 API GUID. Check the key linked to the destination cache in RB4.');
+  const presets = Array.isArray(v.presets) ? v.presets.map(p => {
+    const name = String(p.name || '').trim();
+    const interval = Number(p.interval);
+    if (!name || name.length > 256 || !Number.isInteger(interval) || interval < 1 || interval > 86400 || !Array.isArray(p.days) || p.days.length !== 7) throw new Error('Each preset needs a name, 1–86400 seconds, and seven day flags.');
+    return {name, interval, days: p.days.map(Boolean)};
+  }) : [];
+  if (presets.length > 100) throw new Error('Maximum 100 presets.');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.resetTime)) throw new Error('Invalid reset time.');
+  return {presetEnabled: !!v.presetEnabled, scannerEnabled: !!v.scannerEnabled, iscopeEnabled: !!v.iscopeEnabled, apiKey, postUrl: normalizeEndpoint(v.postUrl), debug: !!v.debug, logLevel: LEVELS.includes(v.logLevel) ? v.logLevel : 'DEBUG', resetTime:v.resetTime, presets};
+}
+export function moduleForUrl(value) {
+  try { const u = new URL(value); const h = u.hostname;
+    if (u.protocol === 'https:' && SCANNER_HOSTS.some(domain=>h===domain||h.endsWith('.'+domain))) return 'SCANNER';
+    if (['https:', 'http:'].includes(u.protocol) && (h === 'iscope.online' || h.endsWith('.iscope.online'))) return 'ISCOPE';
+  } catch { /* Invalid or restricted tab URL. */ }
+  return null;
+}
+/** Return active presets and the next local reset boundary (DST aware). */
+export function dailyQueue(config, now = new Date()) {
+  const [h,m] = config.resetTime.split(':').map(Number);
+  const reset = new Date(now); reset.setHours(h,m,0,0);
+  const day = new Date(now);
+  if (now < reset) day.setDate(day.getDate()-1);
+  else reset.setDate(reset.getDate()+1);
+  const dayIndex = (day.getDay()+6)%7;
+  const queue = config.presets.filter(p => p.days[dayIndex]);
+  const dateKey = [day.getFullYear(),day.getMonth()+1,day.getDate()].join('-');
+  return {queue, signature: JSON.stringify([dateKey,queue]), resetAt: reset.getTime()};
+}
+export function queuePlan(config, state = {}, now = Date.now()) {
+  const {queue,signature,resetAt} = dailyQueue(config,new Date(now));
+  if (!config.presetEnabled || !queue.length) return {wait: Math.max(250,resetAt-now)};
+  const same = state.signature === signature;
+  const index = same && Number.isInteger(state.index) && state.index>=0 && state.index<queue.length ? state.index : 0;
+  const due = same && Number.isFinite(state.nextAt) ? state.nextAt : now;
+  if (due>now) return {wait: Math.max(250,Math.min(due,resetAt)-now)};
+  return {index, current:queue[index], length:queue.length, signature, resetAt};
+}
+/** Persist next index and due time together before a navigation destroys the page. */
+export function completePlan(plan, state, applied, now = Date.now()) {
+  const reload = !!applied && now-(state.lastReload || 0)>=20000;
+  return {reload, state:{signature:plan.signature,index:(plan.index+1)%plan.length,nextAt:now+plan.current.interval*1000,lastReload:reload?now:(state.lastReload||0)}};
+}
+export function encodeUtf8(text) {
+  const bytes = new TextEncoder().encode(text); let out='';
+  for(let i=0;i<bytes.length;i+=8192) out+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(out);
+}
+/** Preserve the original RB4 payload contracts. Never log the return value. */
+export function makePayload(module, text, key, url) {
+  if (typeof text !== 'string' || text.length > MAX_CHARS) throw new Error('Invalid or oversized packet.');
+  key=normalizeApiKey(key);
+  if(!key) throw new Error('Invalid RB4 API GUID.');
+  if (module==='SCANNER') return {Data:encodeUtf8(text),apiKey:key,Type:1,Version:2};
+  if (module!=='ISCOPE' || moduleForUrl(url)!=='ISCOPE') throw new Error('Unsupported response origin.');
+  let normalized=text; try { const parsed=JSON.parse(text); normalized=typeof parsed==='string'?parsed:JSON.stringify(parsed??''); } catch { /* Preserve non-JSON responses. */ }
+  return {Data:encodeUtf8(normalized),ApiKey:key,Type:10,Version:1,Url:url};
+}
+export function shouldLog(config, level) {
+  return LEVELS.indexOf(level)<=LEVELS.indexOf(config.debug ? config.logLevel : 'WARN');
+}

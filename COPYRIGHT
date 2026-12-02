@@ -1,0 +1,10 @@
+RB4 Integration Suite
+Copyright (C) 2026 Steering — original Suite contributions.
+
+Distributed Suite code: GNU General Public License, version 3 only.
+SPDX-License-Identifier: GPL-3.0-only
+
+PresetClicker source project credits and Ragebot integration/asset credits
+are preserved in THIRD_PARTY_NOTICES.md. The GPL license text is in LICENSE.
+Ragebot visual assets are covered separately by the usage permission
+documented in assets/README.md.

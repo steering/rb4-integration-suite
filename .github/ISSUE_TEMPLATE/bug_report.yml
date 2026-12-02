@@ -1,0 +1,42 @@
+name: Extension bug
+description: Report a problem with the third-party Suite, not an RB4 client/server crash.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: "Maintained by Steering. Rage does not provide support for this extension. Do not include API keys, cookies or raw crash dumps."
+  - type: input
+    id: versions
+    attributes:
+      label: Suite, Chrome and RB4 versions
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected module
+      options:
+        - Window / interface
+        - Connection / diagnostics
+        - Monster Scanner
+        - PresetClicker
+        - iScope Monitor
+        - How To
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics (optional)

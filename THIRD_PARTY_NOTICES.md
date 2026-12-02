@@ -1,0 +1,36 @@
+# Third-party notices and credits
+
+## RB4 Integration Suite
+
+Created and maintained by **Steering**. Copyright (C) 2026 Steering for the Suite's original contributions. The distributed Suite code is licensed under **GNU GPL version 3 only**, SPDX `GPL-3.0-only`. The complete license is in [LICENSE](LICENSE).
+
+## PresetClicker source workflow
+
+The preset-selection workflow, site selectors, reset-day behavior and reload guard were developed with reference to and adaptations of **IScoutPresetClicker**, including the DiegoVargas416 fork and its upstream project:
+
+- https://github.com/DiegoVargas416/IscoutPresetClicker
+- https://github.com/Roman-cer/IScoutPresetClicker
+
+The local source distribution reviewed for the DiegoVargas416 project contains the GNU GPL version 3 license. Its license text is preserved in this distribution's LICENSE. Credits to the source projects are retained; Steering does not claim sole authorship of the original projects.
+
+The Suite changes the scheduling implementation: coordination lives in the service worker, one eligible tab owns rotation, writes are serialized, and queue state is committed before reload. See `modules/preset.js`, `core/model.js`, the architecture reference and CHANGELOG.md.
+
+## Ragebot integration references
+
+Rage Systems / Darren are credited for Ragebot Pro, the original scanner/iScope integration examples and their payload contracts. The Suite preserves those JSON field names, type/version values and UTF-8/Base64 behavior. Its transport, bounded queue, diagnostics and interface are independently maintained within this third-party project.
+
+Ragebot client/server binaries are not included or relicensed here. Communication uses the separately running HTTP Hub. The code license does not transfer ownership of Ragebot names or visual assets.
+
+## Ragebot visual assets
+
+`assets/ragebot.png`, `assets/ragebot.svg` and `assets/ragebot.ico` were supplied by Darren through the maintainer. His accompanying statement was:
+
+> I've attached some assets below. There are no usage restrictions.
+
+These assets remain credited to Rage Systems / Darren and are distributed under that stated usage permission, separately from the GPL code license. They are not claimed as original artwork by Steering. See [assets/README.md](assets/README.md).
+
+## Support boundary
+
+This is a **third-party extension**, not an official Ragebot extension. **Rage does not handle support queries for it.** Extension support is provided through https://github.com/steering/rb4-integration-suite/issues.
+
+No formal software registration or official product endorsement is claimed. The assets' usage permission and the right to credit the Suite do not change the support boundary.

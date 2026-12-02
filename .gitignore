@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.zip
+*.log
+*.dmp
+*.conf
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+profile/
+backups/
+*-backup-*/
+.DS_Store
+Thumbs.db
