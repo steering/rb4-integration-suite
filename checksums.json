@@ -16,12 +16,16 @@
     "sha256": "b94690eea23bd2c109b9101b56ad6569e98ae5279a58daae5c2d2d55cd64b0e2"
   },
   {
+    "path": ".github/workflows/release.yml",
+    "sha256": "890e9f6ccaedc22c6bd535650f2bf104e1d1e113a0e922ed49122fadc5fff999"
+  },
+  {
     "path": ".gitignore",
     "sha256": "da1160a5f4252d38f0bfd58d5566816e1a4dcf7a084eb49e0e9877a2a15ed803"
   },
   {
     "path": "CHANGELOG.md",
-    "sha256": "0537fbee0b48555de662f24ae9af70d7f6b6ba2b9f19c4b6a39ad8ea3af524f9"
+    "sha256": "2117be5fca36eb89c0f1fdee0728a199464a4e6e0f57f9aa16c781285aa5bdda"
   },
   {
     "path": "CONTRIBUTING.md",
@@ -41,11 +45,11 @@
   },
   {
     "path": "README.md",
-    "sha256": "489851b0362d55bb8d121a76deb0c9cf28005531b42a63c9df827289608dad42"
+    "sha256": "e387d25e5ff5339b3043f55bff110a83f47a0cdb39dfb013d4d3b68b801a530f"
   },
   {
     "path": "README.pt-BR.md",
-    "sha256": "353de649a4a66a22219c8343821f53653c253a16e250e3cd32461d3fe0f25efe"
+    "sha256": "47235274e881b4b063311ceb8435859e9a543f4ecf24fc1fef5c4886513cf6c6"
   },
   {
     "path": "SUPPORT.md",
@@ -158,6 +162,10 @@
   {
     "path": "scripts/package.js",
     "sha256": "bf12c7a2cd37d8e321c5d9c38e5a31174f433ecd36845383cee0a24e02a46958"
+  },
+  {
+    "path": "scripts/release.js",
+    "sha256": "dd70d2b9d65387a21dca5d7eeb8c47458c1bdffdc3282b4680c727685f880322"
   },
   {
     "path": "service-worker.js",

@@ -99,6 +99,8 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) e [docs/ARCHITECTURE.md](
 
 Para desenvolver: Node 22+, `npm test`, `npm run check` e `node scripts/package.js`. Não há dependências JavaScript de terceiros em runtime.
 
+O workflow **Publish stable release** executa os testes e as verificações antes de criar a tag da versão e publicar o ZIP com `SHA256SUMS.txt`. Ele pode ser iniciado por **Run workflow** no GitHub e roda em alterações de metadados de versão/workflow na branch `main`. Releases existentes não são sobrescritas. O token é fornecido pelo GitHub Actions e não fica salvo no projeto.
+
 ## Licença e autoria
 
 Código distribuído sob [GNU GPL versão 3](LICENSE), autoria/manutenção da Suite por **Steering**, com créditos de origem preservados em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Os assets foram fornecidos pelo Darren sem restrições de uso e têm créditos separados. Não é afirmado registro formal de software ou endosso oficial. O suporte da extensão é de responsabilidade deste projeto, não do Ragebot.

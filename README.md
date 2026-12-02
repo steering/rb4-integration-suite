@@ -130,6 +130,8 @@ node scripts/package.js
 
 The extension has no third-party runtime JavaScript dependencies. Packaging creates a ZIP and SHA-256 file manifest in a reproducible order, without bundling Git history, dependencies or local diagnostic files.
 
+The **Publish stable release** GitHub Actions workflow runs tests and package checks before creating the version tag and uploading the ZIP plus `SHA256SUMS.txt`. It runs on release-workflow/package-metadata changes on `main`, or through **Run workflow**. Existing releases are left unchanged. Its repository-scoped GitHub token is provided by Actions; no personal token is stored in this project.
+
 The 1.3.0 automated suite has **44 passing tests** covering contracts, GUIDs, configurable ports, window reuse, hooks, queue limits and recovery. Interface checks in headless Chrome with a mocked extension API covered all eight pages, both guide languages and 1366/768/390-pixel layouts without horizontal overflow. These checks are separate from a live RB4 import test.
 
 The user confirmed the scanner/cache flow with the earlier 1.2.2 transport after matching the current integration key. An observed window showed 12 started/completed packets without new errors. This is not a long-term stability guarantee or a live validation of every module. See [docs/VALIDATION.md](docs/VALIDATION.md).

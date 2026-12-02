@@ -11,6 +11,7 @@
 - Distribute code under GPL-3.0-only and preserve upstream/asset notices.
 - Add 9 focused tests, for a total of 44 passing tests; check all UI pages at desktop/tablet/mobile widths.
 - Prepare GitHub documentation, issue templates, CI and reproducible packaging.
+- Publish the stable tag, ZIP and SHA256SUMS through a validated GitHub Actions release workflow.
 
 
 ## 1.2.3 - usage documentation and author attribution
