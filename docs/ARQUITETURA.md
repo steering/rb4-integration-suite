@@ -98,7 +98,7 @@ O clique no ícone usa `core/window.js` para abrir uma janela maximizada ou foca
 | modules/bridge.js | Comunicação da página com o worker |
 | modules/preset.js | Execução dos cliques e solicitação de planos |
 | ui/ | Configuração, painel e exportação |
-| tests/ | 48 testes automatizados com dados artificiais |
+| tests/ | 59 testes automatizados com dados artificiais |
 | Install-Update.ps1 | Atualização verificada, backup e restauração |
 
 ## 9. Escopo validado

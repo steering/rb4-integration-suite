@@ -6,9 +6,14 @@
 
 Preset rotation, i5c0ut scanner forwarding, iScope monitoring and connection diagnostics in one interface. This is not an official Ragebot extension. **Rage System Limited does not handle support queries for the Suite.** Use [this project's Issues](https://github.com/steering/rb4-integration-suite/issues).
 
-**Stable release: 1.3.1 · Code license: GPL-3.0-only**
+**Stable release: 1.3.2 · Code license: GPL-3.0-only**
 
 [Português (Brasil)](README.pt-BR.md) · [Architecture](docs/ARCHITECTURE.md) · [Support](SUPPORT.md) · [Source and asset credits](THIRD_PARTY_NOTICES.md)
+
+## What changed in 1.3.2
+
+- Handle extension-context invalidation without uncaught messaging errors or continued preset activity.
+- Reload the extension and capture tabs after updating. Older injected scripts cannot be patched by replacing files alone.
 
 ## What changed in 1.3.1
 

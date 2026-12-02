@@ -106,7 +106,7 @@ RB4's gRPC server, reported in the console on port **7211**, belongs to RB4 clie
 | `modules/bridge.js` | Page-to-worker communication |
 | `modules/preset.js` | Site clicks and scheduling-plan requests |
 | `ui/` | Configuration, dashboard and export |
-| `tests/` | 48 automated tests using synthetic data |
+| `tests/` | 59 automated tests using synthetic data |
 | `Install-Update.ps1` | Verified update, backup and rollback |
 
 ## 9. Validation scope

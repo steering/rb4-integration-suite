@@ -3,13 +3,13 @@ param([string]$SuitePath)
 $ErrorActionPreference='Stop'
 $source=[IO.Path]::GetFullPath($PSScriptRoot)
 $sourceManifest=Get-Content -LiteralPath (Join-Path $source 'manifest.json') -Raw | ConvertFrom-Json
-if($sourceManifest.version -ne '1.3.1'){throw 'The source package must be version 1.3.1.'}
+if($sourceManifest.version -ne '1.3.2'){throw 'The source package must be version 1.3.2.'}
 if(-not $SuitePath){
     $base='E:\IScoutPresetClicker-main'
     $candidates=@(Get-ChildItem -LiteralPath $base -Directory -ErrorAction SilentlyContinue | Where-Object Name -NotMatch '(?i)backup' | Where-Object {
         $file=Join-Path $_.FullName 'manifest.json'
         if(Test-Path -LiteralPath $file -PathType Leaf){
-            try{$m=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; $m.name -in @($sourceManifest.name,'Ragebot Pro Integration Suite (Experimental)') -and $m.version -in @('1.2.0','1.2.1','1.2.2','1.2.3','1.3.0','1.3.1')}catch{$false}
+            try{$m=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; $m.name -in @($sourceManifest.name,'Ragebot Pro Integration Suite (Experimental)') -and $m.version -in @('1.2.0','1.2.1','1.2.2','1.2.3','1.3.0','1.3.1','1.3.2')}catch{$false}
         }
     })
     if($candidates.Count -ne 1){throw 'Could not select exactly one installed Suite. Run with -SuitePath and its existing folder.'}
@@ -18,7 +18,7 @@ if(-not $SuitePath){
 $target=(Resolve-Path -LiteralPath $SuitePath).Path.TrimEnd('\')
 if($target -eq $source.TrimEnd('\')){throw 'Source and target are the same folder. Select the currently installed extension folder.'}
 $targetManifest=Get-Content -LiteralPath (Join-Path $target 'manifest.json') -Raw | ConvertFrom-Json
-if($targetManifest.name -notin @($sourceManifest.name,'Ragebot Pro Integration Suite (Experimental)') -or $targetManifest.version -notin @('1.2.0','1.2.1','1.2.2','1.2.3','1.3.0','1.3.1')){throw 'Target is not a supported Integration Suite installation.'}
+if($targetManifest.name -notin @($sourceManifest.name,'Ragebot Pro Integration Suite (Experimental)') -or $targetManifest.version -notin @('1.2.0','1.2.1','1.2.2','1.2.3','1.3.0','1.3.1','1.3.2')){throw 'Target is not a supported Integration Suite installation.'}
 if(@(Get-Item -LiteralPath $target | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count -or @(Get-ChildItem -LiteralPath $target -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count){throw 'Linked paths are not supported by this updater.'}
 $entries=@(Get-Content -LiteralPath (Join-Path $source 'checksums.json') -Raw | ConvertFrom-Json)
 if(-not $entries.Count){throw 'Package checksums are missing.'}
@@ -35,7 +35,7 @@ foreach($entry in $entries){
     if((Test-Path -LiteralPath $destination) -and -not (Test-Path -LiteralPath $destination -PathType Leaf)){throw "Target file path is a directory: $($entry.path)"}
 }
 Write-Host "Installed Suite: $target"
-Write-Host "Update: $($targetManifest.version) -> 1.3.1"
+Write-Host "Update: $($targetManifest.version) -> 1.3.2"
 if(-not $PSCmdlet.ShouldProcess($target,'Back up the existing extension and apply verified Suite files')){return}
 $backup=$target+'-backup-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 if(Test-Path -LiteralPath $backup){throw 'Backup destination already exists.'}

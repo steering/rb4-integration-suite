@@ -1,10 +1,12 @@
-# RB4 Integration Suite — 1.3.1
+# RB4 Integration Suite — 1.3.2
 
 **Extensão de terceiros criada e mantida por Steering.** A Rage System Limited não presta suporte para esta extensão. Para problemas da Suite, utilize o [GitHub Issues do projeto](https://github.com/steering/rb4-integration-suite/issues).
 
 [English](README.md) · [Arquitetura](docs/ARQUITETURA.md) · [Créditos e licenças](THIRD_PARTY_NOTICES.md)
 
 ## O que mudou
+
+- Corrige exceções de contexto inválido no bridge e interrompe timers/cliques antigos do PresetClicker. Após atualizar, recarregue a extensão e as abas de captura para substituir os scripts antigos.
 
 - Hub local ou remoto por HTTP(S), com autorização do Chrome para o host escolhido.
 - Informe só o endereço e a porta; `/ScoutPost` é acrescentado automaticamente.

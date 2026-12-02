@@ -25,7 +25,7 @@
   },
   {
     "path": "CHANGELOG.md",
-    "sha256": "7e6a52b64a64397878ac6df82a05a483707ad3a40e0174e9a6f91c0cbd37bf31"
+    "sha256": "570320c1e505fd53f4c029335fea065c02edebeddb76448cf2d77ffb38d89282"
   },
   {
     "path": "CONTRIBUTING.md",
@@ -37,7 +37,7 @@
   },
   {
     "path": "Install-Update.ps1",
-    "sha256": "98f69379751ba27c24963b4a21dfec5a2eb2ee0f10d59f4321d4cf82b64ed623"
+    "sha256": "33bb6ca35955aff2baf71bf59f4cf5bb79c4aea03a8b2bca48b9e8388dc46c34"
   },
   {
     "path": "LICENSE",
@@ -45,11 +45,11 @@
   },
   {
     "path": "README.md",
-    "sha256": "5b7eba18d071c28e9a10a21e5d0c1a0d7c548cd1d87286b4bf7aadb8175ab208"
+    "sha256": "78afe7bed2349dcaeb0c7354127b9305e995931722cc214cb9a9669bde46bc50"
   },
   {
     "path": "README.pt-BR.md",
-    "sha256": "f5dab92abac0d5e6e95e22eff82207e5c79d51f65814e724d7eb8932c3b79f97"
+    "sha256": "7a6d4ed4f4190e66e85289fa5cdc25be769c043b74bf52b7811ec6717dad5577"
   },
   {
     "path": "SUPPORT.md",
@@ -93,11 +93,11 @@
   },
   {
     "path": "docs/ARCHITECTURE.md",
-    "sha256": "ac3bcbc904f8faf25a9bcd7f54f7de77955b9c75ed2f8922fc124b1b44d06e02"
+    "sha256": "d124ec447140a4f8a705a772a00bcd7ce83689349936fb5ad5e9ac593a2b9139"
   },
   {
     "path": "docs/ARQUITETURA.md",
-    "sha256": "5d692ba731347ef33fe79b413fdf4756b7ae02196e34fb5ef183f73e29de123a"
+    "sha256": "8f625be1fdb2b9b40e2cfb1cee008193f2030465014b146036b910a24c8e82fe"
   },
   {
     "path": "docs/DEBUGGING.md",
@@ -116,8 +116,12 @@
     "sha256": "20d28f2c9d46aba97a851de32eb55b215d0265699bb00d315d4244afca8a6a26"
   },
   {
+    "path": "docs/RELEASE-1.3.2.md",
+    "sha256": "b790c734702c33d94d0257007e81967403b7ea9b8804bfe6bcc96e2e0dc0088c"
+  },
+  {
     "path": "docs/VALIDATION.md",
-    "sha256": "091565ef79803d6102b25f49259d6c1abb77b00c86e6b21c304bc32ff723d4f5"
+    "sha256": "cf73616550f5e16bfbd2a949920cb057cd78b37a61fe8515e69d0196c57e7350"
   },
   {
     "path": "icons/icon128.png",
@@ -137,11 +141,11 @@
   },
   {
     "path": "manifest.json",
-    "sha256": "6e347b85bf89a810c458ba1871223ee119de3855fe5c5b662184a986f921111c"
+    "sha256": "86858f7957e8b2b3d719ba1d2fe97c9a71de11a3296fe115f7fa9d2277835c9d"
   },
   {
     "path": "modules/bridge.js",
-    "sha256": "366ed30bdc3ccced918254f83b4d5c44e899f788d884429ff4499a8666d576f1"
+    "sha256": "77f548618c9f294128f05d1f2abaf544fc6b63f6225c5bae5eeb6f6c49ac402c"
   },
   {
     "path": "modules/iscope-main.js",
@@ -149,7 +153,7 @@
   },
   {
     "path": "modules/preset.js",
-    "sha256": "b36fff6ad43315c3c7d45ee5b6f79e00f852b3f4fda32d4edea54d3055812cb7"
+    "sha256": "e50dd1cba1ef66cefb82a7972f8b85c7f3d13c7c30692ec2dd23766034a45fdd"
   },
   {
     "path": "modules/scanner-main.js",
@@ -157,7 +161,7 @@
   },
   {
     "path": "package.json",
-    "sha256": "0d88737c640c4b04d97d519ef8daad6f26c94efd2f39a15f7bf66627f8ce303f"
+    "sha256": "b50ba0c401a371b021da1ab7d413ff3ac7981fe75a55656a38499a9d9991daba"
   },
   {
     "path": "scripts/check-package.js",
@@ -174,6 +178,10 @@
   {
     "path": "service-worker.js",
     "sha256": "01af93896cec5d682528d2fade0ee43d11c0cef9bff134bd68c4a2d8378c2c0c"
+  },
+  {
+    "path": "tests/context-lifecycle.test.js",
+    "sha256": "07009fa7ea365b07d71230dbf2b46ee1498a1acbc3f9ac9fb6e6ab1db6c01f79"
   },
   {
     "path": "tests/endpoint-help.test.js",
@@ -217,7 +225,7 @@
   },
   {
     "path": "ui/index.html",
-    "sha256": "89ef4bb1b905a3f81c975bdd3b50fdb91f3c5ed6fa7c94e34d4d70c25f8171d3"
+    "sha256": "e7410baf4647e4bf1318231b1d96ca4f6bac06a6525acfbbbad0818912b8ebb1"
   },
   {
     "path": "ui/theme.css",

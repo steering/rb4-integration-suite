@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2 - Invalidated content-script context
+
+- Catch synchronous and asynchronous messaging failures in the bridge, including drop reporting.
+- Disable orphaned capture hooks and remove their message listeners when the extension context is invalidated.
+- Stop preset timers, further page clicks, commits and reloads after context loss.
+- Add 11 lifecycle regression tests. Reload capture tabs after installing the update to replace scripts injected by older releases.
+
+
 ## 1.3.1 - Hub connectivity and provider guidance
 
 - Allow reachable remote HTTP(S) Hubs, with optional per-host Chrome access.
