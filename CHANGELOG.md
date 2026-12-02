@@ -4,6 +4,7 @@
 
 - Open a maximized resizable Suite window directly from the toolbar; focus/reuse it on repeated clicks.
 - Apply the supplied Ragebot assets and responsive layout.
+- Preserve the supplied SVG bytes in Git so source-download checksums remain valid.
 - Preserve the user-selected local HTTP port for POSTs and GET diagnostics.
 - Add the English/Portuguese How To for RB4-generated keys, cache linking and module setup.
 - Credit Steering and clearly identify third-party development/support.

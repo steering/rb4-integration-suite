@@ -1,7 +1,7 @@
 [
   {
     "path": ".gitattributes",
-    "sha256": "e948446520e4920101ead61feebf98bc6aeccd629e5430f663d6b51fb391f167"
+    "sha256": "3fce502bdc5f97b704515d41c332d58d82e50a2235e4f99775b8e17c66505e21"
   },
   {
     "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
@@ -21,7 +21,7 @@
   },
   {
     "path": "CHANGELOG.md",
-    "sha256": "fb5da83c14ea42db6371e680b5d765f65d3ba5555cc733f52031e69b7ca786c8"
+    "sha256": "0537fbee0b48555de662f24ae9af70d7f6b6ba2b9f19c4b6a39ad8ea3af524f9"
   },
   {
     "path": "CONTRIBUTING.md",
