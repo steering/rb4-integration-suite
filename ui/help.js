@@ -9,7 +9,7 @@ export const GUIDES={
         "Use the Hub’s IP address or DNS name and its configured port. Chrome must be able to connect to that address and port.",
         "Use localhost only when the Hub runs on the same computer as Chrome. The Hub HTTP port is separate from RB4’s gRPC port."
       ],
-      "tip": "Enter only the Hub address, for example http://localhost:81 or http://192.168.1.50:8080. The Suite adds /ScoutPost automatically."
+      "tip": "Enter only the Hub address, for example http://localhost or http://192.168.1.50:8080."
     },
     {
       "title": "Create the RB4 integration and obtain its API Key",
@@ -26,7 +26,7 @@ export const GUIDES={
       "title": "Save the connection in the Suite",
       "items": [
         "Open Connection and paste the current RB4 API Key.",
-        "In Hub address, enter the Hub’s address and port, for example http://192.168.1.50:8080. You do not need to type ScoutPost; the Suite adds it silently before requests.",
+        "In Hub address, enter the Hub’s address and port, for example http://192.168.1.50:8080.",
         "Click Save settings. If Chrome requests access to the selected Hub host, grant it to use that host. Then run diagnostics.",
         "Check Service worker: Connected, the HTTP response and the saved/input/runtime key comparisons."
       ],
@@ -37,35 +37,35 @@ export const GUIDES={
     {
       "title": "Enable only the modules you use",
       "items": [
-        "For i5c0ut data forwarding, open Monster Scanner and enable it, then Save settings.",
+        "For iScout data forwarding, open iScout Monitor and enable it, then Save settings.",
         "For automatic preset switching, configure PresetClicker and enable preset rotation as well.",
         "Enable iScope Monitor only if you use iScope, then save.",
         "All modules are off on a new installation. Enabling detailed logging is optional."
       ],
-      "tip": "The capture modules currently share one configured API Key. Validate flows separately if your RB4 setup needs different keys.",
+      "tip": "Select iScout Monitor or iScope Monitor in Connection. Each has an independent API Key, Hub address, queue and pause. Existing shared settings migrate to both; edit each as needed.",
       "go": "scanner",
-      "button": "Open Monster Scanner"
+      "button": "Open iScout Monitor"
     },
     {
       "title": "Generate your first real capture",
       "items": [
-        "Open i5c0ut or iScope normally and sign in yourself if required.",
+        "Open iScout or iScope normally and sign in yourself if required.",
         "Reload tabs that were already open when you installed or updated the extension.",
         "Load a search, preset or page that receives data. Keep that tab open.",
         "Return to Connection. Live delivery status updates while the Suite is visible. Click Run diagnostics again to refresh its separate report.",
         "In RB4, open Caches and inspect the chosen destination cache."
       ],
-      "tip": "The Scout Endpoint queues work internally. HTTP acceptance is not proof that RB4 has inserted the record into the cache.",
+      "tip": "RB4 queues received data internally. HTTP acceptance is not proof that RB4 has inserted the record into the cache.",
       "go": "connection",
       "button": "Check delivery"
     },
     {
       "title": "Configure preset rotation (optional)",
       "items": [
-        "First save the presets on the i5c0ut website.",
+        "First save the presets on the iScout website.",
         "In PresetClicker, choose Add preset and enter the exact saved name, interval in seconds and active weekdays.",
         "Set Server reset time using this computer’s local time. The default is 03:00; adjust it to your desired day boundary.",
-        "Enable preset rotation, save and reload the i5c0ut tab. The site controls must be Presets list, the named preset and Apply.",
+        "Enable preset rotation, save and reload the iScout tab. The site controls must be Presets list, the named preset and Apply.",
         "One eligible tab controls rotation. Reset rotation restarts the queue."
       ],
       "tip": "The next queue state is saved before a page reload. A failed selection advances the queue without reloading.",
@@ -87,10 +87,10 @@ export const GUIDES={
     {
       "title": "Support, license and RB4 crashes",
       "items": [
-        "This is third-party software, created and maintained by Steering. Rage System Limited does not handle support queries for the extension.",
+        "This is third-party software, created and maintained by Steering. Rage Systems Limited does not handle support queries for the extension.",
         "Report extension problems through the project’s GitHub Issues page. Include the version, enabled module and sanitized diagnostics.",
-        "For unexpected RB4 closures, identify whether the client or server closed, what was running and the time. Follow Rage System Limited’s RB4 crash-dump instructions on the Rage support forum.",
-        "Suite code is GPL-3.0. Ragebot assets are credited separately under Rage System Limited’s stated usage permission."
+        "For unexpected RB4 closures, identify whether the client or server closed, what was running and the time. Follow Rage Systems Limited’s RB4 crash-dump instructions on the Rage support forum.",
+        "Suite code is GPL-3.0. Ragebot assets are credited separately under Rage Systems Limited’s stated usage permission."
       ],
       "tip": "Do not include your API Key, cookies or unreviewed crash dumps in public issues.",
       "go": "about",
@@ -105,7 +105,7 @@ export const GUIDES={
         "Use o IP ou nome DNS do Hub e a porta configurada. O Chrome precisa conseguir acessar esse endereço e porta.",
         "Use localhost somente se o Hub estiver no mesmo computador do Chrome. A porta HTTP do Hub é diferente da porta gRPC do RB4."
       ],
-      "tip": "Informe apenas o endereço do Hub, por exemplo http://localhost:81 ou http://192.168.1.50:8080. A Suite acrescenta /ScoutPost automaticamente."
+      "tip": "Informe apenas o endereço do Hub, por exemplo http://localhost ou http://192.168.1.50:8080."
     },
     {
       "title": "Crie a integração no RB4 e obtenha a API Key",
@@ -122,7 +122,7 @@ export const GUIDES={
       "title": "Salve a conexão na Suite",
       "items": [
         "Abra Connection e cole a API Key atual do RB4.",
-        "Em Hub address, informe o endereço e a porta do Hub, por exemplo http://192.168.1.50:8080. Não é necessário digitar ScoutPost; a Suite acrescenta a rota antes das requisições.",
+        "Em Hub address, informe o endereço e a porta do Hub, por exemplo http://192.168.1.50:8080.",
         "Clique em Save settings. Se o Chrome pedir acesso ao host selecionado, autorize para utilizar esse host. Depois execute Run diagnostics.",
         "Confira Service worker: Connected, a resposta HTTP e as comparações entre a chave salva, a do formulário e a de runtime."
       ],
@@ -133,19 +133,19 @@ export const GUIDES={
     {
       "title": "Habilite apenas os módulos utilizados",
       "items": [
-        "Para encaminhar dados do i5c0ut, abra Monster Scanner, habilite o módulo e clique em Save settings.",
+        "Para encaminhar dados do iScout, abra iScout Monitor, habilite o módulo e clique em Save settings.",
         "Para alternar presets automaticamente, configure também PresetClicker e habilite a rotação.",
         "Habilite iScope Monitor apenas se você usa iScope e salve.",
         "Em uma instalação nova, todos os módulos começam desligados. O log detalhado é opcional."
       ],
-      "tip": "Os módulos de captura compartilham uma única API Key nesta versão. Valide os fluxos separadamente caso sua configuração de RB4 precise de chaves diferentes.",
+      "tip": "Selecione iScout Monitor ou iScope Monitor em Connection. Cada módulo tem API Key, endereço, fila e pausa independentes. A configuração antiga é copiada para ambos; ajuste cada um conforme necessário.",
       "go": "scanner",
-      "button": "Abrir Monster Scanner"
+      "button": "Abrir iScout Monitor"
     },
     {
       "title": "Gere a primeira captura real",
       "items": [
-        "Abra o i5c0ut ou iScope normalmente e faça seu acesso pessoal se necessário.",
+        "Abra o iScout ou iScope normalmente e faça seu acesso pessoal se necessário.",
         "Recarregue as abas que já estavam abertas ao instalar ou atualizar a extensão.",
         "Carregue uma pesquisa, preset ou página que receba dados. Mantenha essa aba aberta.",
         "Volte a Connection. Live delivery status atualiza enquanto a Suite está visível. Clique em Run diagnostics novamente para atualizar o relatório separado.",
@@ -158,10 +158,10 @@ export const GUIDES={
     {
       "title": "Configure a rotação de presets (opcional)",
       "items": [
-        "Primeiro crie e salve os presets no próprio i5c0ut.",
+        "Primeiro crie e salve os presets no próprio iScout.",
         "Em PresetClicker, use Add preset e informe o nome exato, o intervalo em segundos e os dias ativos.",
         "Configure Server reset time no horário local deste computador. O padrão é 03:00; ajuste para a virada desejada.",
-        "Habilite a rotação, salve e recarregue a aba do i5c0ut. Os controles esperados na página são Presets list, o preset por nome e Apply.",
+        "Habilite a rotação, salve e recarregue a aba do iScout. Os controles esperados na página são Presets list, o preset por nome e Apply.",
         "Uma aba elegível controla a rotação por vez. Reset rotation reinicia a fila."
       ],
       "tip": "O próximo estado da fila é salvo antes de recarregar a página. Uma seleção que falha avança a fila sem recarregar.",
@@ -183,10 +183,10 @@ export const GUIDES={
     {
       "title": "Suporte, licença e fechamentos do RB4",
       "items": [
-        "Este é um software de terceiros, criado e mantido por Steering. A Rage System Limited não presta suporte para a extensão.",
+        "Este é um software de terceiros, criado e mantido por Steering. A Rage Systems Limited não presta suporte para a extensão.",
         "Problemas da extensão devem ser relatados no GitHub Issues do projeto. Informe a versão, o módulo e o diagnóstico sem dados sensíveis.",
-        "Se o RB4 fechar inesperadamente, identifique se foi o cliente ou o servidor, o que estava executando e o horário. Siga as orientações do Rage System Limited para crash dumps do RB4 no fórum de suporte.",
-        "O código da Suite é GPL-3.0. Os assets do Ragebot têm créditos separados e a permissão de uso informada pelo Rage System Limited."
+        "Se o RB4 fechar inesperadamente, identifique se foi o cliente ou o servidor, o que estava executando e o horário. Siga as orientações do Rage Systems Limited para crash dumps do RB4 no fórum de suporte.",
+        "O código da Suite é GPL-3.0. Os assets do Ragebot têm créditos separados e a permissão de uso informada pelo Rage Systems Limited."
       ],
       "tip": "Não publique sua API Key, cookies ou crash dumps sem revisar o conteúdo.",
       "go": "about",

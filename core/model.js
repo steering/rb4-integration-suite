@@ -1,5 +1,5 @@
 /** Shared pure functions. No browser APIs, so the core can be unit tested. */
-export const ENDPOINT = 'http://localhost:81/ScoutPost';
+export const ENDPOINT = 'http://localhost/ScoutPost';
 export const LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG', 'TRACE'];
 export const MAX_CHARS = 2_000_000;
 const SCANNER_HOSTS = ['iscout.club', 'i5c0ut.club'];
@@ -20,7 +20,7 @@ export const DEFAULTS = Object.freeze({
 /** Accept a reachable HTTP(S) Hub; append its route without asking the user. */
 export function normalizeEndpoint(value) {
   let u;
-  try{u=new URL(String(value || ENDPOINT).trim());}catch{throw new Error('Enter a Hub address such as http://localhost:81 or http://server:8080.');}
+  try{u=new URL(String(value || ENDPOINT).trim());}catch{throw new Error('Enter a Hub address such as http://localhost or http://server:8080.');}
   if (!['http:','https:'].includes(u.protocol) || !u.hostname || u.username || u.password || u.port==='0') {
     throw new Error('Use an HTTP or HTTPS Hub address without URL credentials, on a port from 1 to 65535.');
   }
@@ -37,8 +37,15 @@ export function normalizeConfig(value = {}) {
   const inputKey = String(v.apiKey || '').trim();
   const apiKey = normalizeApiKey(inputKey)??inputKey;
   if (apiKey.length > 1024) throw new Error('API key is too long.');
-  if ((v.scannerEnabled || v.iscopeEnabled) && !apiKey) throw new Error('Enter an RB4 API key before enabling data capture.');
-  if ((v.scannerEnabled || v.iscopeEnabled) && !normalizeApiKey(apiKey)) throw new Error('Use one valid, non-zero RB4 API GUID. Check the key linked to the destination cache in RB4.');
+  // Missing independent fields identify the legacy shared connection. Copy once;
+  // explicit empty fields remain empty and never inherit a later iScout edit.
+  const scopeInput=String(value.iscopeApiKey ?? apiKey).trim();
+  const iscopeApiKey=normalizeApiKey(scopeInput)??scopeInput;
+  if(iscopeApiKey.length>1024)throw new Error('API key is too long.');
+  for(const [enabled,key,label] of [[v.scannerEnabled,apiKey,'iScout'],[v.iscopeEnabled,iscopeApiKey,'iScope']]){
+    if(enabled&&!normalizeApiKey(key))throw new Error(label+': use a valid, non-zero RB4 API GUID linked to the destination cache.');
+  }
+  const iscopePostUrl=normalizeEndpoint(value.iscopePostUrl ?? v.postUrl);
   const presets = Array.isArray(v.presets) ? v.presets.map(p => {
     const name = String(p.name || '').trim();
     const interval = Number(p.interval);
@@ -47,7 +54,10 @@ export function normalizeConfig(value = {}) {
   }) : [];
   if (presets.length > 100) throw new Error('Maximum 100 presets.');
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.resetTime)) throw new Error('Invalid reset time.');
-  return {presetEnabled: !!v.presetEnabled, scannerEnabled: !!v.scannerEnabled, iscopeEnabled: !!v.iscopeEnabled, apiKey, postUrl: normalizeEndpoint(v.postUrl), debug: !!v.debug, logLevel: LEVELS.includes(v.logLevel) ? v.logLevel : 'DEBUG', resetTime:v.resetTime, presets};
+  return {presetEnabled: !!v.presetEnabled, scannerEnabled: !!v.scannerEnabled, iscopeEnabled: !!v.iscopeEnabled, apiKey, postUrl: normalizeEndpoint(v.postUrl), iscopeApiKey, iscopePostUrl, debug: !!v.debug, logLevel: LEVELS.includes(v.logLevel) ? v.logLevel : 'DEBUG', resetTime:v.resetTime, presets};
+}
+export function connectionFor(config,module){
+  return module==='ISCOPE'?{apiKey:config.iscopeApiKey,postUrl:config.iscopePostUrl,enabled:config.iscopeEnabled}:{apiKey:config.apiKey,postUrl:config.postUrl,enabled:config.scannerEnabled};
 }
 export function moduleForUrl(value) {
   try { const u = new URL(value); const h = u.hostname;

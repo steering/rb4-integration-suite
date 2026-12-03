@@ -2,7 +2,7 @@
 export const MAX_REPLY_BYTES=65536;
 export const OUTCOMES=Object.freeze({
   accepted:'HTTP request accepted; cache insertion unverified',
-  route_missing:'ScoutPost route not found; delivery paused',
+  route_missing:'Hub delivery route not found; delivery paused',
   access_denied:'RB4 refused access; delivery paused',
   server_error:'RB4 returned a server error; delivery paused',
   cache_error:'RB4 reported an internal cache error; delivery paused',

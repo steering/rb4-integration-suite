@@ -1,11 +1,11 @@
 # RB4 Integration Suite 1.3.0
 
-Third-party extension created and maintained by **Steering**, distributed under **GPL-3.0-only** with upstream and asset credits preserved. Rage System Limited does not handle support queries for the Suite.
+Third-party extension created and maintained by **Steering**, distributed under **GPL-3.0-only** with upstream and asset credits preserved. Rage Systems Limited does not handle support queries for the Suite.
 
 ## Included changes
 
 - Toolbar click opens a maximized standalone window directly; repeated clicks reuse it. Users can restore/resize the native window.
-- Responsive interface and Ragebot assets supplied by Rage System Limited.
+- Responsive interface and Ragebot assets supplied by Rage Systems Limited.
 - Configurable local HTTP port for both POST delivery and GET diagnostics.
 - English/Portuguese How To inside the extension, including RB4-generated GUID/API Key and cache association.
 - Third-party About/support notice, GPL license and credits.
@@ -29,4 +29,4 @@ The current Hub port is preserved when its URL is valid. Port 81 remains a defau
 
 ## HTTP acceptance
 
-Rage System Limited confirmed the Scout Endpoint is fire and forget: work is queued inside RB4 and may execute after the HTTP response. The Suite cannot infer cache insertion from HTTP success. Check the target cache and Scouter log for the final result.
+Rage Systems Limited confirmed the Scout Endpoint is fire and forget: work is queued inside RB4 and may execute after the HTTP response. The Suite cannot infer cache insertion from HTTP success. Check the target cache and Scouter log for the final result.

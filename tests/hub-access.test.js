@@ -29,5 +29,10 @@ test('permission request starts synchronously in the user gesture and rejects de
 });
 test('English guide explains cache lookup, key changes and third-party corporate attribution',()=>{
  const text=JSON.stringify(GUIDES.en);
- for(const term of ['Refresh','unknown','ignored','Rage System Limited','another reachable computer','ScoutPost'])assert.ok(text.includes(term),term);
+ for(const term of ['Refresh','unknown','ignored','Rage Systems Limited','another reachable computer'])assert.ok(text.includes(term),term);
+});
+test('both connection hosts are requested together in one gesture, deduplicating shared hosts',async()=>{
+ const calls=[];const api={permissions:{request:args=>{calls.push(args);return Promise.resolve(true);}}};
+ const pending=requestHubAccess(api,['https://scout.example:8443','https://scope.example','https://scout.example:80']);
+ assert.deepEqual(calls,[{origins:['https://scout.example/*','https://scope.example/*']}]);assert.equal(await pending,true);
 });

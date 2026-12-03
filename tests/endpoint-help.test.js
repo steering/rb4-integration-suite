@@ -12,7 +12,7 @@ test('invalid ports, non-HTTP protocols and URL credentials cannot become delive
   for(const url of ['http://localhost:0/','http://localhost:65536/','http://localhost:-1/','http://localhost:abc/','http://user:password@localhost:81/','file:///ScoutPost','ftp://server.example','javascript:alert(1)'])assert.throws(()=>normalizeEndpoint(url));
 });
 test('both guides explain the configured RB4 integration GUID, cache association, configurable port and support boundary',()=>{
-  for(const language of ['en','pt-BR']){const text=JSON.stringify(GUIDES[language]);for(const term of ['Settings','Integrations','New Account','API Key','Caches','Default Cache','Save settings','Run diagnostics','ScoutPost','Steering'])assert.ok(text.includes(term),language+': '+term);assert.equal(GUIDES[language].length,8);}
+  for(const language of ['en','pt-BR']){const text=JSON.stringify(GUIDES[language]);for(const term of ['Settings','Integrations','New Account','API Key','Caches','Default Cache','Save settings','Run diagnostics','Steering'])assert.ok(text.includes(term),language+': '+term);assert.equal(GUIDES[language].length,8);}
 });
 test('guide rendering uses text nodes, provides navigation and supports both languages',()=>{
   class Element{constructor(tag){this.tag=tag;this.children=[];this.events={};}append(...items){this.children.push(...items);}replaceChildren(...items){this.children=items;}addEventListener(event,fn){this.events[event]=fn;}}

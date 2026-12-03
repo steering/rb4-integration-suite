@@ -15,3 +15,7 @@ The shipped extension has no third-party runtime JavaScript dependencies. Keep A
 Describe the trigger, before/after behavior and validation in your pull request. Keep issues specific: the affected module, Chrome and RB4 versions, whether the HTTP Hub is responding and the observed result in the destination cache. Review diagnostics before attaching them. Do not post API keys, cookies or raw crash dumps in a public issue.
 
 Contributions intended for inclusion must be compatible with this project's GPL-3.0-only distribution. Contributors retain copyright in their own contributions.
+
+Optional UI check: provide installed Playwright via PLAYWRIGHT_MODULE and Chrome via CHROME_PATH, then run `node scripts/browser-ui.cjs`. This uses a mocked extension API; manually validate the loaded extension and real RB4 destinations separately.
+
+Real extension persistence/compatibility check: set PLAYWRIGHT_MODULE and EXTENSION_BROWSER_PATH, then run `node scripts/extension-ui.cjs`. Use a browser accepting unpacked extensions. It creates disposable profiles and uses synthetic keys only. The Windows installer must be checked under native Windows PowerShell 5.1 as well as PowerShell 7, with WhatIf, backup and byte hashes.

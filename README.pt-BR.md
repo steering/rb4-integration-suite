@@ -1,111 +1,81 @@
-# RB4 Integration Suite — 1.3.2
+# RB4 Integration Suite — 1.4.2
 
-**Extensão de terceiros criada e mantida por Steering.** A Rage System Limited não presta suporte para esta extensão. Para problemas da Suite, utilize o [GitHub Issues do projeto](https://github.com/steering/rb4-integration-suite/issues).
+**Criada e mantida por Steering · Código GPL-3.0-only**
 
-[English](README.md) · [Arquitetura](docs/ARQUITETURA.md) · [Créditos e licenças](THIRD_PARTY_NOTICES.md)
+Rotação de presets, captura do iScout/iScope e diagnósticos em uma extensão Chrome. Software de terceiros: **Rage Systems Limited não presta suporte para a Suite**. Utilize os [Issues do projeto](https://github.com/steering/rb4-integration-suite/issues).
 
-## O que mudou
+[English](README.md) · [Notas da versão](docs/RELEASE-1.4.2.md) · [Arquitetura](docs/ARQUITETURA.md) · [Validação](docs/VALIDATION.md) · [Créditos](THIRD_PARTY_NOTICES.md)
 
-- Corrige exceções de contexto inválido no bridge e interrompe timers/cliques antigos do PresetClicker. Após atualizar, recarregue a extensão e as abas de captura para substituir os scripts antigos.
+## Novidades da 1.4.2
 
-- Hub local ou remoto por HTTP(S), com autorização do Chrome para o host escolhido.
-- Informe só o endereço e a porta; `/ScoutPost` é acrescentado automaticamente.
-- How To corrigido sobre alteração/regeneração do GUID, bloqueio da chave antiga e chaves desconhecidas ignoradas.
-- Clicar no ícone abre diretamente uma janela maximizada e redimensionável. Um novo clique traz a mesma janela para frente.
-- Interface responsiva com os ícones fornecidos pelo Rage System Limited.
-- Porta HTTP configurável: 81 é apenas o valor inicial/exemplo.
-- **How To dentro da extensão**, em inglês e português, com o passo a passo do GUID/API Key e do cache.
-- About com autoria Steering, licença GPL-3.0 e informação de desenvolvimento e suporte de terceiros.
+- Popup compacto, **Open window** em janela normal redimensionável e **Open tab**. Uma tela existente é reutilizada e alterações pendentes são salvas antes da abertura.
+- Cartões do Dashboard abrem as respectivas configurações, por clique ou teclado.
+- Padrão **http://localhost** (porta 80), com endereço/porta editáveis por módulo. Valores já salvos são preservados. **Use default address** só altera o módulo selecionado e exige salvar.
+- iScout/iScope têm chaves, endereços, filas, pausas, contadores e consultas independentes. A configuração compartilhada antiga é copiada para ambos na migração, inclusive porta e pausa existentes.
+- Verificação discreta de disponibilidade, no máximo a cada 30 segundos por módulo para a mesma configuração. Sem conexão conhecida ou com entrega pausada, novas capturas não aumentam contadores nem repetem logs. A primeira falha real é registrada.
+- Correção de salvamento com releitura e proteção contra atualização atrasada da tela. Dashboard atualizado independentemente da consulta ao Hub.
+- Atualizador compatível com Windows PowerShell 5.1 e PowerShell 7, incluindo prévia, backup e checksums.
+- Rage Systems Limited e iScout Monitor com grafia corrigida; selo de terceiros no About, autoria Steering e créditos preservados.
 
-## Instalar ou atualizar
+## Requisitos e instalação
 
-Para uma instalação nova, extraia o ZIP em uma pasta permanente, abra `chrome://extensions`, habilite **Modo do desenvolvedor**, use **Carregar sem compactação** e selecione a pasta com `manifest.json`. Clique no ícone da Suite e abra **How To**.
+Use Chrome 120+ ou navegador Chromium compatível, RB4/HTTP Hub acessível pelo navegador, API Key atual vinculada ao cache desejado e abas iScout/iScope recebendo dados. Node só é necessário para desenvolvimento.
 
-Para atualizar, preserve a mesma extensão e a pasta que o Chrome já carrega. Extraia o novo pacote em outro lugar e execute no PowerShell:
+Baixe o [ZIP 1.4.2](https://github.com/steering/rb4-integration-suite/releases/tag/v1.4.2), extraia em pasta permanente e abra chrome://extensions. Ative Modo do desenvolvedor, escolha **Carregar sem compactação** e selecione a pasta com manifest.json. Abra o popup e o **How To**, disponível em inglês e português.
+
+## Atualizar mantendo as configurações
+
+Extraia o ZIP em outra pasta. Abra PowerShell na pasta extraída que contém Install-Update.ps1. Use o caminho da extensão que o Chrome já carrega; o exemplo abaixo é ajustável:
 
 ```powershell
-./Install-Update.ps1 -WhatIf
-./Install-Update.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\Install-Update.ps1" -SuitePath "E:\IScoutPresetClicker-main\RB4-Integration-Suite" -WhatIf
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\Install-Update.ps1" -SuitePath "E:\IScoutPresetClicker-main\RB4-Integration-Suite"
 ```
 
-O script procura uma única instalação compatível em `E:\IScoutPresetClicker-main`, valida os arquivos, cria/verifica o backup e atualiza. Em outro caminho, informe `-SuitePath 'caminho da pasta existente'`. Depois, recarregue a mesma extensão em `chrome://extensions` e as abas dos sites. O nome da pasta pode continuar com a versão antiga; o manifest informa a versão instalada.
+A primeira linha só confere. A segunda valida os arquivos, cria/verifica backup e aplica a atualização, restaurando arquivos se houver falha. Sem SuitePath, o script exige exatamente uma instalação compatível em E:\IScoutPresetClicker-main.
 
-O Node não é necessário para usar a extensão. É utilizado apenas nos testes de desenvolvimento. Use Chrome 120+ e mantenha o RB4/HTTP Hub acessível pelo Chrome, neste ou em outro computador.
+**Alternativa manual:** faça backup da pasta instalada, copie todo o conteúdo da pasta do ZIP que contém manifest.json para a mesma pasta instalada e substitua os arquivos.
 
-## Onde obter o GUID/API Key
+Depois de qualquer método: em chrome://extensions (ou edge://extensions), clique em **Recarregar na mesma extensão**. Feche as telas antigas da Suite, reabra e recarregue as abas iScout/iScope. **Não remova/reinstale a extensão**: manter sua identidade preserva a configuração armazenada no navegador. Abrir só uma nova aba não reinicia um componente antigo.
 
-1. No **Ragebot Pro**, abra **Settings → Integrations**.
-2. Abra a integração existente do iScout/iScope. Se não houver uma, use **New Account**, selecione o tipo correspondente e informe um nome.
-3. Em **Caches**, selecione o destino, por exemplo **Default Cache**.
-4. Copie o GUID do campo **API Key** da integração. Você pode editá-lo ou regenerá-lo pelo botão **Refresh** quantas vezes desejar e usar o mesmo valor na Suite. A API Key consulta a lista de caches associados; ela não é o nome ou ID do cache.
-5. Saia da tela e reabra a integração para confirmar que a seleção permaneceu salva.
+## Configurar API Key e endereço
 
-O botão circular **Refresh** regenera o GUID. Alterar ou regenerar a chave bloqueia a antiga. Chaves desconhecidas não possuem caches associados e são simplesmente ignoradas pelo RB4. Atualize a Suite após mudar a chave.
+1. No RB4, abra **Settings → Integrations**, a integração iScout/iScope ou **New Account** do tipo correspondente.
+2. Em **Caches**, selecione o destino (por exemplo Default Cache), copie o GUID de **API Key** e salve a conta no RB4.
+3. Na Suite, abra **Connection**, selecione o módulo, informe a chave e o **Hub address**, e clique em **Save settings**. Autorize o host se o navegador solicitar.
+4. Repita no outro módulo, se utilizado. **Pode usar a mesma API Key/endereço nos dois**, desde que correspondam à integração/cache desejados no RB4. Também pode usar valores diferentes.
+5. Habilite os módulos desejados, salve e recarregue as abas dos sites.
 
-## Conexão e porta
+O padrão é http://localhost; http://localhost:81 e http://192.168.1.50:8080 são exemplos de endereço/porta personalizados. Use localhost apenas se o Hub estiver no computador do navegador. HTTP/HTTPS devem corresponder ao Hub. A porta HTTP do Hub é diferente da porta gRPC do RB4.
 
-Na Suite, abra **Connection**, cole a API Key e informe em **Hub address** apenas o endereço e a porta do Hub do RB4, local ou remoto:
+O botão **Refresh** do RB4 regenera a chave: atualizar o GUID invalida o antigo, e a Suite deve receber o novo valor. Chaves desconhecidas não têm caches associados e podem ser ignoradas pelo RB4. Reabra a integração no RB4 para conferir se o cache ficou salvo. **Show key** só controla a exibição, não o envio.
 
-```text
-http://localhost
-http://localhost:81
-http://192.168.1.50:8080
-```
+## PresetClicker
 
-O primeiro exemplo utiliza a porta 80. A Suite aceita IP ou nome DNS remoto acessível pelo Chrome e preserva a porta escolhida. Não é necessário digitar ScoutPost: a rota é acrescentada automaticamente, e URLs antigas completas continuam funcionando. HTTP e HTTPS são aceitos quando o Hub estiver configurado para o protocolo escolhido. Ao salvar um novo host, o Chrome pode solicitar acesso somente a esse host/protocolo. A porta do Hub é diferente da porta gRPC do RB4.
+Crie os presets no iScout primeiro. Na Suite, informe nomes exatos, intervalos em segundos e **dias ativos**. Um preset sem dia marcado não entra na rotação. O reset usa o horário local do computador (padrão 03:00). Habilite a rotação, salve e recarregue a aba.
 
-Clique em **Save settings** e depois **Run diagnostics**. GET 405 com Allow: POST é esperado nessa consulta. Ela não envia pacotes de teste nem confirma o conteúdo do cache.
+Uma aba controla a rotação. A fila é salva antes da recarga, com proteção mínima de 20 segundos. Uma seleção que falha avança a fila sem recarregar. **Reset rotation** reinicia a fila. O agendamento depende da execução da aba; sucesso no clique não comprova que o site aplicou o filtro.
 
-## O que habilitar
+## Status, contadores e retomada
 
-| Objetivo | Habilitar | Configuração |
-| --- | --- | --- |
-| Encaminhar dados do i5c0ut | Monster Scanner | Habilitar, salvar e recarregar a aba |
-| Alternar filtros automaticamente | PresetClicker | Cadastrar presets, intervalos e dias; habilitar e salvar |
-| Encaminhar respostas do iScope | iScope Monitor | Apenas se utiliza iScope; habilitar, salvar e recarregar |
-| Investigar um problema | Detailed logging / DEBUG | Opcional; TRACE registra mais eventos |
+**Enabled** no Dashboard significa configuração salva como habilitada. A disponibilidade do Hub aparece separadamente em Connection. As verificações usam GET, sem registros fictícios. HTTP 405 com Allow: POST indica um destino que aceita POST; não comprova validade da chave nem inserção no cache.
 
-Em uma instalação nova, todos os módulos começam desligados. Habilite apenas os necessários. Show key apenas exibe a chave; não precisa ficar marcado para funcionar.
+Capturas recebidas durante indisponibilidade conhecida ou pausa não inflam contadores nem repetem logs. Uma falha de envio pausa apenas o módulo afetado e descarta sua fila pendente. Até três requisições já ativas por módulo podem terminar (seis no total). Corrija a causa, selecione o módulo e clique em **Resume future captures**. Pacotes antigos não são reenviados; uma verificação de disponibilidade bem-sucedida não remove automaticamente a pausa.
 
-Os módulos de captura compartilham uma API Key nesta versão. Valide separadamente se sua configuração de RB4 exigir chaves diferentes por fluxo.
+Cada módulo tem status, último POST, contadores e consultas próprios. O Dashboard mantém totais da sessão. **Run diagnostics** gera um retrato daquela consulta; clique novamente para atualizar. Confira o cache e o log Scouter no RB4: aceitação HTTP é diferente de inserção no cache.
 
-## Presets
+Diagnostics oferece filtros, DEBUG/TRACE e **Export JSON**, sem API Keys ou corpos de pacotes/respostas do Hub. As chaves reais permanecem na configuração local confiável para envio. Não distribua perfis do navegador, cookies, chaves ou dumps sem revisão.
 
-Crie e salve os presets no i5c0ut primeiro. Na Suite, use **Add preset**, informe o nome exato, o intervalo em segundos e os dias ativos. Configure o reset no horário local do computador — 03:00 é o padrão, sem conversão automática do fuso do jogo.
+## Desenvolvimento e validação
 
-Habilite a rotação, salve e recarregue a aba. Os controles esperados são **Presets list**, o preset pelo nome e **Apply**. Uma aba controla a rotação; a fila é salva antes da recarga, com intervalo mínimo de 20 segundos entre recargas. Reset rotation reinicia a fila. Uma seleção que falha avança a fila sem recarregar.
+Node 22+: `npm test`, `npm run check`, `npm run package` e `node scripts/check-package.js --checksums`.
 
-## Confirmar os dados
+**75 testes automatizados** cobrem contratos, migração, concorrência, pausas, salvamento e ciclo do Switch. Há testes da interface Chrome com APIs simuladas e da extensão real em perfis isolados do Edge, inclusive após reiniciar o navegador. Prévia, cópia, backup e hashes do instalador foram verificados no Windows PowerShell 5.1 e PowerShell 7. O usuário informou que a última versão está válida antes da publicação; isso não comprova importação real em todos os módulos. Consulte [VALIDATION.md](docs/VALIDATION.md).
 
-1. Abra o site normalmente, faça seu acesso pessoal e carregue dados reais.
-2. Confira **Connection → Live delivery status** na Suite.
-3. Clique novamente em **Run diagnostics** para atualizar o relatório separado. Ele mostra a última consulta e pode ser anterior ao status ao vivo.
-4. No RB4, confira os registros em **Caches** e no cache escolhido; se necessário, veja o log Scouter.
+O workflow de release executa testes e empacotamento quando package.json muda em main, cria a tag e publica ZIP/SHA256SUMS. Releases existentes não são sobrescritas. Os scripts opcionais de navegador e suas variáveis estão no README em inglês; Playwright não é dependência de execução da extensão.
 
-O Scout Endpoint é **fire and forget**: o RB4 enfileira internamente e pode processar depois de responder. A aceitação HTTP não comprova a inserção no cache. A Suite mantém essa distinção.
+## Licença, autoria e suporte
 
-## Falhas e retomada
+Código [GNU GPL versão 3 somente](LICENSE), autoria/manutenção Steering, com créditos em [COPYRIGHT](COPYRIGHT) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Assets Ragebot fornecidos pela Rage Systems Limited mantêm permissão separada. Não é afirmado endosso oficial.
 
-Uma falha explícita de rede/HTTP/aplicação ou resposta sem confirmação pausa os próximos envios. A fila pendente é descartada e os pacotes não são reenviados. Até três pedidos já ativos podem terminar. Corrija a causa e use **Resume future captures**.
-
-Em **Diagnostics**, consulte contadores, filtros e DEBUG/TRACE. **Export JSON** gera um relatório sem a chave ou os corpos dos pacotes/respostas do Hub. A chave fica na configuração local confiável da extensão para permitir o envio; dados do perfil do Chrome não fazem parte deste pacote.
-
-## Se o RB4 fechar
-
-Identifique se foi o cliente, o servidor ou ambos, o horário e o que estava executando. O Rage System Limited explicou que **MessageHandler disposed.** é esperado após uma queda de conexão; essa linha isolada não determina a causa do fechamento.
-
-Veja [SUPPORT.md](SUPPORT.md) e as instruções do Rage System Limited em https://help.rage.systems/showthread.php?tid=2723. O arquivo `.reg` deve ser o específico do RB4 fornecido no ticket. A Suite não cria nem importa alterações no registro automaticamente. Crash dumps podem conter dados sensíveis e devem ser compartilhados somente pelo canal acordado com o Rage System Limited.
-
-## Arquitetura e testes
-
-Os hooks observam WebSocket no i5c0ut e Fetch/XHR no iScope. Um bridge envia as capturas ao service worker, que valida o remetente, monta o payload com a chave e faz o POST ao Hub. O RB4 executa a importação no cache. O worker também coordena a fila de presets, enquanto a aba executa os cliques. A API Key não vai para os scripts da página.
-
-Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md) e [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Há 44 testes automatizados aprovados e verificações da interface em Chrome com API simulada nas larguras 1366, 768 e 390 pixels. Isso não substitui um teste ao vivo de todos os módulos; veja [docs/VALIDATION.md](docs/VALIDATION.md).
-
-Para desenvolver: Node 22+, `npm test`, `npm run check` e `node scripts/package.js`. Não há dependências JavaScript de terceiros em runtime.
-
-O workflow **Publish stable release** executa os testes e as verificações antes de criar a tag da versão e publicar o ZIP com `SHA256SUMS.txt`. Ele pode ser iniciado por **Run workflow** no GitHub e roda em alterações de metadados de versão/workflow na branch `main`. Releases existentes não são sobrescritas. O token é fornecido pelo GitHub Actions e não fica salvo no projeto.
-
-## Licença e autoria
-
-Código distribuído sob [GNU GPL versão 3](LICENSE), autoria/manutenção da Suite por **Steering**, com créditos de origem preservados em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Os assets foram fornecidos pelo Rage System Limited sem restrições de uso e têm créditos separados. Não é afirmado registro formal de software ou endosso oficial. O suporte da extensão é de responsabilidade deste projeto, não da Rage System Limited.
+Problemas da extensão pertencem aos Issues do projeto. Para fechamento do RB4 cliente/servidor, consulte [SUPPORT.md](SUPPORT.md); uma mensagem de conexão descartada, isoladamente, não diagnostica um crash.

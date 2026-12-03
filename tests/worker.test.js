@@ -18,7 +18,7 @@ test('worker integration: configuration, ownership, committed queue and sanitize
  assert.equal((await send('rb4.capture',{module:'SCANNER',body:'PRIVATE_TEST_PACKET'},page(1))).value.queued,true);
  assert.equal((await send('rb4.capture',{module:'SCANNER',body:'x'},{...page(1),url:'https://evil.example/'})).success,false);
  await new Promise(r=>setTimeout(r,30));const s=(await send('rb4.get')).value;
- assert.equal(s.metrics.accepted,1);assert.equal(s.metrics.switches,1);assert.equal(posted[0].url,'http://localhost:81/ScoutPost');assert.equal(JSON.parse(posted[0].opts.body).apiKey,'11111111-2222-3333-4444-555555555555');assert.equal(posted[0].opts.redirect,'error');assert.ok(!JSON.stringify(s.logs).includes('11111111-2222-3333-4444-555555555555'));assert.ok(!JSON.stringify(s.logs).includes('PRIVATE_TEST_PACKET'));
+ assert.equal(s.metrics.accepted,1);assert.equal(s.metrics.switches,1);assert.equal(posted[0].url,'http://localhost/ScoutPost');assert.equal(JSON.parse(posted[0].opts.body).apiKey,'11111111-2222-3333-4444-555555555555');assert.equal(posted[0].opts.redirect,'error');assert.ok(!JSON.stringify(s.logs).includes('11111111-2222-3333-4444-555555555555'));assert.ok(!JSON.stringify(s.logs).includes('PRIVATE_TEST_PACKET'));
  assert.equal((await send('rb4.clear')).success,true);assert.equal((await send('rb4.get')).value.logs.length,0);
 });
 
@@ -79,7 +79,7 @@ test('bounded queue and key change cannot transmit stale queued packets',async()
  s=await idle();assert.equal(s.waiting,0);assert.equal(s.transport.lastPost,null);assert.equal(s.transport.pause,null);assert.equal(posted.length,before+3);
 });
 test('iScope capture preserves its original contract through the worker',async()=>{
- const base=(await send('rb4.get')).value.config;await send('rb4.save',{config:{...base,iscopeEnabled:true}});reply=()=>new Response('{"success":true}');
+ const base=(await send('rb4.get')).value.config;await send('rb4.save',{config:{...base,iscopeEnabled:true,iscopeApiKey:base.apiKey}});reply=()=>new Response('{"success":true}');
  const sender={url:'https://iscope.online/',frameId:0,tab:{id:9}};
  await send('rb4.capture',{module:'ISCOPE',url:'https://iscope.online/api',status:200,body:'{ "data": 1 }'},sender);await idle();
  const payload=JSON.parse(posted.at(-1).opts.body);assert.equal(payload.ApiKey,base.apiKey);assert.equal(payload.Type,10);assert.equal(payload.Version,1);assert.equal(Buffer.from(payload.Data,'base64').toString(),'{"data":1}');
@@ -99,7 +99,7 @@ test('a remote HTTPS base address is used by worker POSTs and read-only diagnost
  assert.equal((await send('rb4.test',{formKey:base.apiKey,formUrl:'http://localhost:81/ScoutPost'})).value.endpointMatches,false);
 });
 test('invalid legacy key at startup disables capture and preserves preset settings',async()=>{
- const base=(await send('rb4.get')).value.config;await local.set({rb4Config:{...base,apiKey:'LEGACY_BAD_KEY',scannerEnabled:true,iscopeEnabled:true}});
+ const base=(await send('rb4.get')).value.config;await local.set({rb4Config:{...base,apiKey:'LEGACY_BAD_KEY',iscopeApiKey:'LEGACY_BAD_KEY',scannerEnabled:true,iscopeEnabled:true}});
  await import('../service-worker.js?restart-invalid-key');const s=(await send('rb4.get')).value;
  assert.equal(s.startupIssue,true);assert.equal(s.config.scannerEnabled,false);assert.equal(s.config.iscopeEnabled,false);assert.deepEqual(s.config.presets,base.presets);assert.equal(s.config.presetEnabled,base.presetEnabled);assert.equal(s.transport.pause,null);
 });

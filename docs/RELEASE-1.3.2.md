@@ -8,4 +8,4 @@ Update from the extracted ZIP using Install-Update.ps1, then reload the extensio
 
 Validation: 59 automated tests passed, including 11 context-lifecycle regression tests, plus package checks and installer preflight. Context-loss scenarios use browser API mocks, not a live Chrome extension upgrade. No RB4 client/server crash fix is claimed.
 
-Third-party extension by Steering. Rage System Limited does not handle support queries for it. GPL-3.0-only code; supplied visual assets retain their separate permission.
+Third-party extension by Steering. Rage Systems Limited does not handle support queries for it. GPL-3.0-only code; supplied visual assets retain their separate permission.

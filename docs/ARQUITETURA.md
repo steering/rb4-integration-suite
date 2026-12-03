@@ -47,7 +47,7 @@ Base64 é codificação, não criptografia. A chave vai no JSON enviado ao Hub l
 
 ## 4. Fila, limites e tratamento de falhas
 
-- Até **3 POSTs simultâneos** e **32 pacotes no total**, incluindo os ativos.
+- Até **3 POSTs simultâneos** e **32 pacotes por módulo**, incluindo os ativos (6 POSTs e 64 pacotes no total).
 - Até **2 milhões de caracteres** por captura.
 - iScope: até **4 leitores Fetch** e limite de **4 milhões de bytes** na leitura de cada cópia.
 - Timeout de POST: **10 segundos**.
@@ -58,7 +58,7 @@ O worker valida a chave como um único GUID não nulo e normaliza os formatos co
 
 `core/transport.js` distingue 404, acesso negado, erros de servidor, rejeição explícita, respostas sem confirmação, timeout e falhas de rede. Se uma resposta HTTP 200 incluir uma exceção reconhecível de cache, também é tratada como falha. O conteúdo da resposta não é retido nos diagnósticos.
 
-Uma falha explícita pausa os envios futuros dos dois módulos, descarta a fila pendente e não faz replay. Até três POSTs já ativos podem terminar. **Resume future captures** libera capturas futuras. Essa escolha evita reenviar dados sem uma garantia documentada de idempotência do servidor.
+Uma falha explícita pausa os envios futuros do módulo afetado, descarta sua fila pendente e não faz replay. Até três POSTs já ativos por módulo podem terminar. **Resume future captures** libera capturas futuras. Essa escolha evita reenviar dados sem uma garantia documentada de idempotência do servidor.
 
 Pausa e último POST ficam em `chrome.storage.session`, associados a um SHA-256 da configuração de conexão para impedir a reutilização do estado de outra chave/configuração. O digest não autentica o servidor nem substitui a chave. A alteração da chave ou das flags de captura inicia uma nova revisão e invalida os pacotes pendentes anteriores.
 
@@ -80,9 +80,9 @@ O GET de diagnóstico verifica resposta HTTP e, quando recebe 405 com Allow: POS
 
 HTTP 2xx e `success:true` indicam aceitação da requisição. Se o RB4 responder antes de terminar a importação e falhar depois em `SiteHandler.GetCache`, a extensão não observa essa exceção. A confirmação final é o registro aparecer no cache correto e o log do servidor não registrar a falha no mesmo teste.
 
-O servidor gRPC do RB4, citado no console como porta **7211**, pertence à comunicação cliente/servidor do RB4. O fluxo desta extensão usa o Hub **HTTP no endereço local ou remoto e na porta configurada**; 81 é apenas o valor inicial/exemplo. `MessageHandler disposed.` no console, isoladamente, não comprova que a extensão causou um fechamento do RB4.
+O servidor gRPC do RB4, citado no console como porta **7211**, pertence à comunicação cliente/servidor do RB4. O fluxo desta extensão usa o Hub **HTTP no endereço local ou remoto e na porta configurada**; 80 é o padrão; portas já salvas são preservadas. `MessageHandler disposed.` no console, isoladamente, não comprova que a extensão causou um fechamento do RB4.
 
-O clique no ícone usa `core/window.js` para abrir uma janela maximizada ou focar a existente. Não há mais default_popup. O módulo `ui/help.js` contém o How To em inglês e português. A autoria é Steering e o About declara que a extensão é de terceiros, com suporte pelo projeto.
+O ícone usa default_popup compacto. Open window/Open tab usam `core/window.js` para abrir ou reutilizar uma janela normal/aba. O módulo `ui/help.js` contém o How To em inglês e português. A autoria é Steering e o About declara que a extensão é de terceiros, com suporte pelo projeto.
 
 ## 8. Mapa de arquivos
 
@@ -108,4 +108,16 @@ O usuário confirmou o funcionamento do fluxo i5c0ut após a chave atual da inte
 
 ## Correções da versão 1.3.1
 
-O Hub pode estar em outro computador, desde que o Chrome alcance o endereço e a porta. O usuário informa apenas esse endereço; a Suite acrescenta ScoutPost. Hosts remotos são autorizados individualmente pelo Chrome ao salvar. O GUID da API Key pode ser alterado ou regenerado: ele consulta a lista de caches associados, e chaves desconhecidas são ignoradas pelo RB4. A referência corporativa é Rage System Limited.
+O Hub pode estar em outro computador, desde que o Chrome alcance o endereço e a porta. O usuário informa apenas esse endereço; a Suite acrescenta ScoutPost. Hosts remotos são autorizados individualmente pelo Chrome ao salvar. O GUID da API Key pode ser alterado ou regenerado: ele consulta a lista de caches associados, e chaves desconhecidas são ignoradas pelo RB4. A referência corporativa é Rage Systems Limited.
+
+## Conexões na versão 1.4.0
+
+A configuração antiga é copiada para iScout e iScope, preservando chave e endereço/porta. Cada módulo tem revisão, fila (32 pacotes, 3 POSTs ativos), pausa, contadores e diagnósticos próprios. São até 6 POSTs ativos no total. Alterar ou retomar um módulo não afeta o outro. Pausas antigas são preservadas na migração. Requisições já enviadas podem terminar, mas respostas de uma revisão antiga não atualizam o estado da nova. Switch e hooks de captura permanecem intactos. Os detalhes atuais do contrato estão em ARCHITECTURE.md.
+
+## Salvamento e disponibilidade na 1.4.2
+
+A interface rejeita respostas periódicas anteriores à edição/salvamento. Save é confirmado pelo retorno da configuração ou, em respostas antigas contendo só ok:true, pela releitura e comparação normalizada. Falhas preservam os campos. O Dashboard mostra as opções salvas sem depender da consulta ao Hub.
+
+A disponibilidade usa GET por módulo, com cache e compartilhamento de consultas por 30 segundos. Não valida chave/cache. Capturas sem conexão conhecida ou pausadas são ignoradas antes de aumentar contadores/logs; a primeira falha real é registrada, e a retomada é explícita, sem replay.
+
+O instalador funciona no Windows PowerShell 5.1/7: interpreta cada entrada JSON individualmente e usa hashing .NET somente de leitura compatível com WhatIf. Verifica caminho, metadados, hashes e backup, com rollback. A cópia manual mantém a identidade da extensão e exige recarregar extensão/abas.

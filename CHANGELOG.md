@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.2 — 2026-12-03
+
+- Apply Darren feedback: Rage Systems Limited attribution, iScout Monitor/iScout labels, About-only third-party badge and default http://localhost (port 80). Preserve Steering authorship, GPL-3.0-only code and source/asset credits.
+- Restore compact popup with normal resizable window/tab actions, reuse, save-before-open and Dashboard card shortcuts.
+- Independent iScout/iScope API Keys, addresses, queues, pauses, counters, revisions and probes. Support shared keys as well. Migrate the old shared configuration and paused delivery safely without changing payload contracts or domain aliases.
+- Quiet cached availability checks; known offline/paused captures do not inflate counters or logs. Record a real initial delivery failure once; never replay queued packets automatically.
+- Fix stale automatic refresh overwriting saved form fields and Hub health blocking Dashboard status. Preserve drafts on failed saves and verify legacy ok-only Save acknowledgments by readback.
+- Repair updater version support and Windows PowerShell 5.1 JSON-array/WhatIf hash behavior. Keep checksum validation, backup and rollback; document manual copy and extension reload.
+- Scope npm test to source test files, excluding extracted release ZIPs and disposable installer fixtures.
+- 75 automated tests plus mocked Chrome UI, real unpacked Edge persistence and PowerShell 5.1/7 installer checks. Preserve PresetClicker planning, ownership, page-capture hooks and reload guard.
+
 ## 1.3.2 - Invalidated content-script context
 
 - Catch synchronous and asynchronous messaging failures in the bridge, including drop reporting.
@@ -13,7 +24,7 @@
 - Allow reachable remote HTTP(S) Hubs, with optional per-host Chrome access.
 - Display a simple Hub address and silently add ScoutPost for requests.
 - Clarify editable/regenerable API keys, revocation and ignored unknown cache lookups.
-- Use Rage System Limited for corporate credits and references throughout the project.
+- Use Rage Systems Limited for corporate credits and references throughout the project.
 - Preserve fire-and-forget acceptance/cache-insertion separation.
 
 
@@ -38,7 +49,7 @@
 - Credited Steering in About and package metadata.
 - Preserved the working 1.2.2 transport and module implementation without new permissions.
 - Included the forum draft, separate unexpected-closure report and branding approval questions.
-- Kept Development build / Experimental pending Rage System Limited's preferred release label.
+- Kept Development build / Experimental pending Rage Systems Limited's preferred release label.
 - Updated the verified installer to accept 1.2.3 while preserving the loaded extension path.
 
 

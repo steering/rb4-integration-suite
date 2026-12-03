@@ -9,17 +9,17 @@ export function checkPackage({checksums=false}={}){
  const manifest=JSON.parse(read('manifest.json')),pkg=JSON.parse(read('package.json'));
  if(manifest.version!==pkg.version)throw new Error('Manifest/package versions differ');
  if(manifest.author!=='Steering'||pkg.author!=='Steering'||pkg.license!=='GPL-3.0-only')throw new Error('Author/license metadata mismatch');
- if(manifest.action.default_popup)throw new Error('Toolbar popup must be absent');
- const resources=[manifest.background.service_worker,...Object.values(manifest.icons),...manifest.content_scripts.flatMap(s=>s.js),'ui/index.html','ui/app.js','ui/help.js','ui/theme.css','core/window.js'];
+ if(manifest.action.default_popup!=='ui/index.html')throw new Error('Toolbar popup must use the shared Suite interface');
+ const resources=[manifest.background.service_worker,...Object.values(manifest.icons),...manifest.content_scripts.flatMap(s=>s.js),'ui/index.html','ui/app.js','ui/save-settings.js','ui/help.js','ui/theme.css','core/window.js'];
  for(const relative of resources)if(!fs.statSync(path.join(root,relative)).isFile())throw new Error('Missing resource: '+relative);
  const html=read('ui/index.html'),app=read('ui/app.js'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
  if(new Set(ids).size!==ids.length)throw new Error('Duplicate interface IDs');
  for(const m of app.matchAll(/\$\('([^']+)'\)/g))if(!ids.includes(m[1]))throw new Error('Missing UI control: '+m[1]);
  for(const id of ['dashboard','preset','scanner','iscope','connection','diagnostics','howto','about'])if(!ids.includes(id))throw new Error('Missing navigation page: '+id);
- if(!html.includes('Rage System Limited does not handle support queries')||!html.includes('Steering'))throw new Error('Missing third-party support/author notice');
+ if(!html.includes('Rage Systems Limited does not handle support queries')||!html.includes('Steering'))throw new Error('Missing third-party support/author notice');
  if(!read('LICENSE').includes('Version 3, 29 June 2007'))throw new Error('Missing complete GPL v3 text');
  for(const file of ['README.md','README.pt-BR.md','THIRD_PARTY_NOTICES.md','SUPPORT.md','CONTRIBUTING.md'])if(!read(file).trim())throw new Error('Missing project document: '+file);
- let syntax=0;for(const file of listFiles().filter(f=>f.endsWith('.js'))){const r=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});if(r.status!==0)throw new Error('Syntax error in '+path.relative(root,file)+'\n'+r.stderr);syntax++;}
+ let syntax=0;for(const file of listFiles().filter(f=>/\.(?:c?js)$/.test(f))){const r=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});if(r.status!==0)throw new Error('Syntax error in '+path.relative(root,file)+'\n'+r.stderr);syntax++;}
  if(checksums){const hashes=JSON.parse(read('checksums.json'));for(const e of hashes){const file=path.resolve(root,e.path);if(!file.startsWith(root+path.sep))throw new Error('Invalid checksum path');const actual=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');if(actual!==e.sha256)throw new Error('Checksum mismatch: '+e.path);}}
  return {version:manifest.version,resources:resources.length,uiControls:ids.length,syntaxFiles:syntax,checksumsVerified:checksums};
 }

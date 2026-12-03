@@ -1,19 +1,43 @@
-# Validation - 1.3.2
+# Validation — 1.4.2
 
-59 automated tests passed in Node 24. Syntax, manifest, resource, UI-control and package checksum checks passed. Installer preflight was verified against a disposable supported installation.
+Validated on Windows on 2026-12-03. The user reported the latest Integration Suite build valid and authorized publication. That report is not treated as a measured live-import test for every module.
 
-Eleven new 1.3.2 lifecycle tests cover missing runtime IDs, synchronous exceptions and rejected promises during capture/drop reporting, listener cleanup, transient messaging failures, already-invalid initialization, and context loss before/during preset application. They verify that no later clicks, commits, reloads or retry timers survive invalidation. These scenarios use mocked browser APIs, not a live extension upgrade.
+## Automated tests
 
-The retained 1.3.1 tests cover local/remote HTTP(S) addresses, configurable ports, base/legacy/mistyped route normalization to one ScoutPost, simplified displayed addresses, host-specific optional permission grants/denials and worker POST/GET requests to a remote HTTPS target. All network responses are mocked: these checks do not establish live remote Hub connectivity.
+75 unit/integration tests pass with Node 24.22.3. Coverage includes:
 
-The 1.3.1 headless Chrome interface checks used a mocked extension API: all eight pages, English and Portuguese How To, remote-address saving, denied access preserving the saved configuration and responsive widths 1366, 768 and 390 without horizontal overflow or page errors. Browser permission dialogs are mocked rather than opened.
+- Exact iScout/iScope payload fields, UTF-8/Base64, domain aliases and origin validation.
+- Legacy shared-config migration, explicit ports, existing pauses, independent connection keys/addresses, shared-key use, concurrent queue saturation and scoped failure/resume.
+- Quiet offline/paused capture and drop handling, 30-second probe caching/deduplication, connection revisions, stale completions and worker restart.
+- Current Save acknowledgments, legacy ok-only readback, rejection of lost independent fields and storage-error propagation without exposing keys.
+- Preset ownership, daily reset, persisted next position, reload guard and extension-context invalidation before/during page interaction.
 
-The existing tests cover standalone window creation/reuse/restoration, payload contracts, GUID normalization, UTF-8/Base64, page hooks, bounded queues, key-change recovery, preset scheduling, response limits and sanitized diagnostics.
+npm run check verifies 16 resources, 49 UI IDs and 31 JavaScript/CommonJS syntax checks, plus author/license/version metadata. Package checksums are regenerated with npm run package and verified with node scripts/check-package.js --checksums.
 
-The original live confirmation was for the earlier 1.2.2 scanner flow in RB4 4.0.0.3944 after matching the current integration key. One Scouter window contained 12 started/completed packets without new errors, followed by the user's explicit confirmation. iScope and preset rotation have automated coverage but no live confirmation in this session.
+## Browser UI
 
-Rage System Limited confirmed that the Scout Endpoint is fire and forget: queued processing may occur after the HTTP response. Cache insertion cannot be inferred from HTTP acceptance. Unknown API keys have no associated caches and are ignored by RB4.
+scripts/browser-ui.cjs uses installed headless Chrome with a mocked extension API. It covers all eight pages, 760×580 popup and detached widths 1366/768/390, card navigation with mouse/Enter/Space, independent drafts, default reset and custom addresses, host denial, save-before-open, selected-module probes, Portuguese help and sanitized displayed text.
 
-Unexpected RB4 closures remain a separate unresolved issue. Disposal messages alone are not a crash diagnosis. See SUPPORT.md for the vendor ticket and crash-dump boundary.
+Regression checks reproduce and then prevent stale periodic replies clearing saved fields. They verify reopening saved fields, retaining drafts after denied/storage-failed saves, and Enabled cards/eight metrics despite a failed health RPC. No page errors or horizontal overflow were observed. Screenshots were reviewed.
 
-The installed E: extension is not modified while preparing a release. The updater preserves its loaded folder/identity, validates files and creates a backup.
+scripts/extension-ui.cjs loads the actual unpacked extension in isolated Edge profiles. No page/worker APIs are mocked. It saves both connections with a shared synthetic key and custom localhost/127.0.0.1 ports, reads actual chrome.storage.local values, enables all three modules, closes/restarts the browser and verifies values/cards. It also tests a worker fixture with the older ok-only Save reply and no health RPC. Installed Chrome did not expose an extension worker through the load-extension flag here, so this actual-extension check used Edge.
+
+## Windows updater
+
+The reported Windows PowerShell 5.1 checksum-path concatenation was reproduced. Parsing now assigns the JSON array directly and validates each entry. Hashing uses read-only .NET streams so WhatIf cannot suppress Windows PowerShell 5.1 Get-FileHash path resolution.
+
+Native powershell.exe 5.1 and PowerShell 7 both passed WhatIf with an unchanged disposable target, full 1.4.1→1.4.2 update, backup-marker verification and byte-exact checksums for every installed file. Version preflights also cover 1.3.2/1.4.0/1.4.1/1.4.2. No installed user extension or browser profile is modified by these checks.
+
+## Repeating the checks
+
+Use Node 22+: npm test, npm run check, npm run package and node scripts/check-package.js --checksums. Browser scripts require installed Playwright via PLAYWRIGHT_MODULE. Set CHROME_PATH for browser-ui.cjs or EXTENSION_BROWSER_PATH for extension-ui.cjs. Playwright is not an extension runtime dependency.
+
+Fixtures, profiles, screenshots and logs stay under excluded test-results/. Git history and dependencies are also excluded from release ZIPs. Only synthetic keys are used in automated tests.
+
+## Limits
+
+No automated test sent real RB4 import records or verified authenticated iScout/iScope capture against the user's destination caches. Native Chrome popup/permission behavior and long-term RB4 stability are not established by simulated APIs or Edge persistence tests. HTTP acceptance and a responsive Hub do not confirm key recognition/cache insertion.
+
+Known offline/paused captures do not inflate counters; an initial real failure is counted once. Already-active requests can finish after pause/change; stale completions cannot update a new connection revision. Pending work stays in memory and is never replayed automatically. Switch timing depends on browser execution. Unexpected RB4 closures remain a separate diagnostic issue; see SUPPORT.md.
+
+The npm test runner explicitly enumerates tests/*.test.js, so extracted ZIPs and disposable installer copies cannot be mistaken for additional source tests. This is portable across the Node 22/24 CI matrix.

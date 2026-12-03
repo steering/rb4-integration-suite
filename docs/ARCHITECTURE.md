@@ -28,7 +28,7 @@ Scripts running on the page can fabricate page messages, so the bridge is not an
 
 ## 2. Central service worker
 
-`service-worker.js` registers the toolbar action to open or focus a maximized, resizable Suite window through `core/window.js`. It manages configuration, arbitrates which tab may rotate presets, receives captures and sends POST requests to the Hub. Configuration changes and preset-queue mutations are serialized to reduce conflicts between tabs and interface windows.
+`service-worker.js` serves the compact toolbar popup and handles explicit open/focus requests for a normal resizable Suite window or tab through `core/window.js`. It manages configuration, arbitrates which tab may rotate presets, receives captures and sends POST requests to the Hub. Configuration changes and preset-queue mutations are serialized to reduce conflicts between tabs and interface windows.
 
 A capture must originate from a top-level tab on an allowed domain, and its module must be enabled. Persistent configuration is stored in `chrome.storage.local`, with access restricted to trusted extension contexts. Page scripts receive module-enable flags rather than credentials.
 
@@ -49,8 +49,8 @@ Base64 is encoding, not encryption. The API key is included in the JSON sent to 
 
 | Resource | Limit |
 | --- | --- |
-| Concurrent POST requests | 3 |
-| Total active and queued packets | 32 |
+| Concurrent POST requests | 3 per module (6 total) |
+| Total active and queued packets | 32 per module (64 total) |
 | Capture size | 2,000,000 characters |
 | Concurrent iScope Fetch-copy readers | 4 |
 | iScope Fetch-copy read size | 4,000,000 bytes |
@@ -62,7 +62,7 @@ The worker validates the API key as a single non-zero GUID and normalizes common
 
 `core/transport.js` distinguishes missing routes, access denial, server errors, explicit rejection, unconfirmed responses, timeouts and network failures. A recognizable cache exception returned in an HTTP 200 response is also classified as a failure. Response text is not retained in diagnostics.
 
-An explicit failure pauses future deliveries from both capture modules and discards queued packets. Failed packets are not replayed. Up to three requests that were already active may still complete. **Resume future captures** permits only new captures. This avoids replaying data without a documented server-side idempotency guarantee.
+An explicit failure pauses future deliveries from the affected capture module only and discards queued packets. Failed packets are not replayed. Up to three requests per module that were already active may still complete. **Resume future captures** permits only new captures. This avoids replaying data without a documented server-side idempotency guarantee.
 
 The pause and latest POST metadata are stored in `chrome.storage.session`, associated with a SHA-256 digest of the connection settings so that state from a different key/configuration is not reused. This digest does not authenticate the server or replace the API key. Changing the key or capture-enable flags starts a new connection revision and invalidates previously queued packets.
 
@@ -76,7 +76,7 @@ This records the click sequence and scheduling state; it does not prove that the
 
 ## 6. Interface and observability
 
-The standalone window uses `ui/index.html`, `ui/app.js` and `ui/theme.css`. The toolbar no longer declares a default_popup; its click handler reuses an existing Suite window or opens a maximized one. `ui/help.js` renders the integrated English/Portuguese How To. While open and visible, the interface polls the worker every second to update metrics, status and events. The **Run diagnostics** report is refreshed only when the user runs that query again.
+The standalone window uses `ui/index.html`, `ui/app.js` and `ui/theme.css`. The toolbar declares ui/index.html as default_popup. Open window/tab uses one serialized launcher and reuses existing Suite tabs/windows. New windows use normal state and 1000×760 bounds; minimized windows restore to normal state. `ui/help.js` renders the integrated English/Portuguese How To. While open and visible, the interface polls the worker every second to update metrics, status and events. The **Run diagnostics** report is refreshed only when the user runs that query again.
 
 The diagnostic GET checks for an HTTP response. HTTP 405 with `Allow: POST` confirms that the endpoint declares POST availability. The report also compares the form, stored and runtime keys without including their values. It does not send synthetic records or validate cache contents.
 
@@ -88,7 +88,7 @@ The actual API key remains in extension-local configuration because it is needed
 
 HTTP 2xx with `success:true` confirms request acceptance. If RB4 returns that response before completing an import and subsequently fails inside `SiteHandler.GetCache`, the extension cannot observe the later exception. Final confirmation requires the record to appear in the correct cache and the corresponding server log to show no failure during the same test.
 
-RB4's gRPC server, reported in the console on port **7211**, belongs to RB4 client/server communication. This extension communicates with the **HTTP Hub at the configured local or remote address and port**; 81 is only the default/example. The console message `MessageHandler disposed.` alone does not establish that the extension caused RB4 to close.
+RB4's gRPC server, reported in the console on port **7211**, belongs to RB4 client/server communication. This extension communicates with the **HTTP Hub at the configured local or remote address and port**; 80 is the default; explicitly saved ports remain unchanged. The console message `MessageHandler disposed.` alone does not establish that the extension caused RB4 to close.
 
 ## 8. File map
 
@@ -118,4 +118,18 @@ The other flows have automated coverage but were not confirmed live in this sess
 
 ## 1.3.1 clarification
 
-The Hub may run on another computer if Chrome can reach its address and port. Users enter the base address; the Suite adds ScoutPost. Remote access is requested per host/protocol when saving. The API Key GUID can be edited or regenerated, and looks up associated caches; RB4 ignores unknown keys. Corporate attribution is Rage System Limited.
+The Hub may run on another computer if Chrome can reach its address and port. Users enter the base address; the Suite adds ScoutPost. Remote access is requested per host/protocol when saving. The API Key GUID can be edited or regenerated, and looks up associated caches; RB4 ignores unknown keys. Corporate attribution is Rage Systems Limited.
+
+## 1.4.0 connection migration
+
+The legacy apiKey/postUrl fields now belong to iScout; iscopeApiKey/iscopePostUrl belong to iScope. normalizeConfig copies missing iScope fields from the legacy connection exactly once, including non-default ports. Explicit empty keys remain empty. Startup persists a valid migration; invalid keys disable only the affected capture module, preserving preset settings. A legacy transport pause migrates to both connections, and the old last POST is assigned only to its originating module.
+
+Each module owns a revision, bounded queue, active count, pause, last POST, counters and settings digest. Queued packets are discarded only when their own connection changes. In-flight requests cannot be recalled; stale completions do not update the new connection status/counters. Session restoration checks each connection digest separately. Global diagnostic counters remain session totals; the connection panel/export also exposes independent counters. A diagnostic GET selects one module and compares only that key/address/revision. Preset planning, owner arbitration and page capture hooks are unchanged.
+
+## 1.4.2 settings, availability and update behavior
+
+The UI guards form revisions so a periodic reply from before an edit/save cannot overwrite it. A save is confirmed from the worker configuration reply or, for older ok-only replies, a normalized readback comparison. Failed saves retain drafts. Dashboard settings render independently of Hub-health RPCs.
+
+core/connection-health.js shares/caches GET probes per module, endpoint and revision for 30 seconds. Health is reachability/HTTP suitability only; it never validates the key/cache. Known unavailable/paused captures are skipped before counters/logs. The initial real delivery failure is recorded once; resume is explicit and does not replay packets.
+
+Install-Update.ps1 supports native Windows PowerShell 5.1 and PowerShell 7. JSON arrays are assigned directly rather than wrapping non-enumerated pipeline output. Read-only .NET hashing works under WhatIf. Source/target paths, package metadata, hashes, backup and rollback are verified. Manual overwrite requires retaining the loaded extension identity and reloading its worker/site tabs.

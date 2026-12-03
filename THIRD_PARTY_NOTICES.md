@@ -17,20 +17,20 @@ The Suite changes the scheduling implementation: coordination lives in the servi
 
 ## Ragebot integration references
 
-Rage System Limited is credited for Ragebot Pro, the original scanner/iScope integration examples and their payload contracts. The Suite preserves those JSON field names, type/version values and UTF-8/Base64 behavior. Its transport, bounded queue, diagnostics and interface are independently maintained within this third-party project.
+Rage Systems Limited is credited for Ragebot Pro, the original scanner/iScope integration examples and their payload contracts. The Suite preserves those JSON field names, type/version values and UTF-8/Base64 behavior. Its transport, bounded queue, diagnostics and interface are independently maintained within this third-party project.
 
 Ragebot client/server binaries are not included or relicensed here. Communication uses the separately running HTTP Hub. The code license does not transfer ownership of Ragebot names or visual assets.
 
 ## Ragebot visual assets
 
-`assets/ragebot.png`, `assets/ragebot.svg` and `assets/ragebot.ico` were supplied by Rage System Limited through the maintainer. The accompanying statement was:
+`assets/ragebot.png`, `assets/ragebot.svg` and `assets/ragebot.ico` were supplied by Rage Systems Limited through the maintainer. The accompanying statement was:
 
 > I've attached some assets below. There are no usage restrictions.
 
-These assets remain credited to Rage System Limited and are distributed under that stated usage permission, separately from the GPL code license. They are not claimed as original artwork by Steering. See [assets/README.md](assets/README.md).
+These assets remain credited to Rage Systems Limited and are distributed under that stated usage permission, separately from the GPL code license. They are not claimed as original artwork by Steering. See [assets/README.md](assets/README.md).
 
 ## Support boundary
 
-This is a **third-party extension**, not an official Ragebot extension. **Rage System Limited does not handle support queries for it.** Extension support is provided through https://github.com/steering/rb4-integration-suite/issues.
+This is a **third-party extension**, not an official Ragebot extension. **Rage Systems Limited does not handle support queries for it.** Extension support is provided through https://github.com/steering/rb4-integration-suite/issues.
 
 No formal software registration or official product endorsement is claimed. The assets' usage permission and the right to credit the Suite do not change the support boundary.
