@@ -3,6 +3,33 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
+const http=require('node:http');
+async function checkCaptureControl(context,page){
+ let posts=0,accept=false;const server=http.createServer((req,res)=>{res.setHeader('Content-Type','application/json');if(req.method==='GET'){res.writeHead(405,{Allow:'POST'});res.end();return;}req.resume();req.on('end',()=>{posts++;res.end(JSON.stringify({success:accept}));});});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const address='http://127.0.0.1:'+server.address().port;
+ let capturePage;
+ const saved=await page.evaluate(async()=> (await chrome.storage.local.get('rb4Config')).rb4Config);
+ try{
+  const result=await page.evaluate(async config=>chrome.runtime.sendMessage({kind:'rb4.save',config}),{...saved,postUrl:address});assert.equal(result.success,true);
+  await context.route('https://iscout.club/performance-check',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Synthetic capture check</title>'}));
+  capturePage=await context.newPage();await capturePage.addInitScript(()=>{window.captureStates=[];window.addEventListener('message',e=>{if(e.source===window&&e.data?.source==='RB4_SUITE_CONTROL_12')window.captureStates.push(e.data.enabled);});});
+  await capturePage.goto('https://iscout.club/performance-check');await capturePage.waitForFunction(()=>window.captureStates.at(-1)===true);
+  await capturePage.evaluate(()=>{window.WebSocket=class extends EventTarget{};window.fakeSocket=new WebSocket();window.nativeReads=0;fakeSocket.addEventListener('message',event=>{void event.data;window.nativeReads++;});window.emitPacket=()=>fakeSocket.dispatchEvent(new MessageEvent('message',{data:'SYNTHETIC_CAPTURE_CHECK'}));window.emitPacket();});
+  await capturePage.waitForFunction(()=>window.captureStates.at(-1)===false);assert.equal(posts,1);
+  await capturePage.evaluate(()=>{for(let i=0;i<50;i++)window.emitPacket();});await new Promise(r=>setTimeout(r,100));assert.equal(posts,1);assert.equal(await capturePage.evaluate(()=>window.nativeReads),51);
+  const paused=await page.evaluate(async()=> (await chrome.runtime.sendMessage({kind:'rb4.get'})).value);
+  assert.equal(paused.config.scannerEnabled,true);assert.equal(paused.config.presetEnabled,true);assert.equal(paused.config.iscopeEnabled,true);assert.equal(paused.connections.SCANNER.metrics.captured,1);assert.equal(paused.connections.ISCOPE.pause,null);
+  accept=true;const resumed=await page.evaluate(()=>chrome.runtime.sendMessage({kind:'rb4.resume',module:'SCANNER'}));assert.equal(resumed.success,true);
+  await capturePage.waitForFunction(()=>window.captureStates.at(-1)===true);await capturePage.evaluate(()=>window.emitPacket());
+  for(let i=0;i<200&&posts<2;i++)await new Promise(r=>setTimeout(r,10));assert.equal(posts,2);
+  let delivered;for(let i=0;i<200;i++){delivered=await page.evaluate(async()=> (await chrome.runtime.sendMessage({kind:'rb4.get'})).value);if(delivered.connections.SCANNER.metrics.accepted===1)break;await new Promise(r=>setTimeout(r,10));}
+  assert.equal(delivered.connections.SCANNER.metrics.accepted,1,JSON.stringify(delivered.connections.SCANNER));
+  console.log('Real capture passed: native page delivery preserved, 50 paused messages forwarded zero times, scoped resume accepts only the next capture.');
+ }finally{
+  await capturePage?.close();await page.evaluate(config=>chrome.runtime.sendMessage({kind:'rb4.save',config}),saved);await new Promise(r=>server.close(r));
+ }
+}
 (async()=>{
  for(const legacy of [false,true]){
   const work=path.join(root,'test-results','extension-check-'+Date.now()+'-'+Number(legacy));fs.mkdirSync(work,{recursive:true});
@@ -35,6 +62,7 @@ const root=path.resolve(__dirname,'..');
    }
    const persisted=await page.evaluate(async()=>{const {rb4Config}=await chrome.storage.local.get('rb4Config');return {sameKey:rb4Config.apiKey===rb4Config.iscopeApiKey,postUrl:rb4Config.postUrl,iscopePostUrl:rb4Config.iscopePostUrl};});
    assert.deepEqual(persisted,{sameKey:true,postUrl:'http://localhost:8181/ScoutPost',iscopePostUrl:'http://127.0.0.1:8182/ScoutPost'});
+   if(!legacy)await checkCaptureControl(context,page);
    await context.close();context=await chromium.launchPersistentContext(profile,options);
    page=await context.newPage();await page.goto('chrome-extension://'+id+'/ui/index.html?window=1');await page.waitForFunction(()=>document.querySelector('#pState').textContent==='Enabled');
    for(const id of ['pState','sState','iState'])assert.equal(await page.locator('#'+id).textContent(),'Enabled');

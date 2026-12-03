@@ -1,3 +1,4 @@
+import {createSessionBatcher} from './core/session-batcher.js';
 import {createConnectionValidator} from './core/connection-health.js';
 import {DEFAULTS,normalizeConfig,normalizeApiKey,normalizeEndpoint,moduleForUrl,queuePlan,completePlan,makePayload,MAX_CHARS,connectionFor} from './core/model.js';
 import {Diagnostics} from './core/diagnostics.js';
@@ -7,19 +8,26 @@ let config={...DEFAULTS}, queueState={}, owner=null, pending=null;
 const modules=['SCANNER','ISCOPE'];
 const connections=Object.fromEntries(modules.map(module=>[module,{revision:0,tag:'',pause:null,lastPost:null,waiting:[],active:0,health:null,metrics:{captured:0,accepted:0,failed:0,dropped:0,httpMs:0}}]));
 const validateConnection=createConnectionValidator();
-let startupIssue=false,transportWrites=Promise.resolve();
+let startupIssue=false,configRevision=crypto.randomUUID();
 async function tagFor(c){
   const bytes=new TextEncoder().encode(JSON.stringify([c.apiKey,c.postUrl,c.enabled]));
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 function transportSnapshot(){return Object.fromEntries(modules.map(module=>{const c=connections[module];return [module,{health:c.health,pause:c.pause,lastPost:c.lastPost,active:c.active,waiting:c.waiting.length,metrics:{...c.metrics}}];}));}
-function count(module,key,n=1){diag.count(key,n);const c=connections[module];if(c)c.metrics[key]=(c.metrics[key]||0)+n;}
-function persistTransport(){
-  const rb4Connections=Object.fromEntries(modules.map(module=>{const c=connections[module];return [module,{tag:c.tag,pause:c.pause,lastPost:c.lastPost,metrics:{...c.metrics}}];}));
-  transportWrites=transportWrites.catch(()=>{}).then(()=>chrome.storage.session.set({rb4Connections}));
-  return transportWrites.catch(()=>{diag.log('WARN','CORE','Transport status could not be saved');});
+function count(module,key,n=1){diag.count(key,n);const c=connections[module];if(c){c.metrics[key]=(c.metrics[key]||0)+n;sessionBatch.schedule('transport');}}
+function sessionSnapshot(keys){
+ const value={};
+ if(keys.includes('transport'))value.rb4Connections=Object.fromEntries(modules.map(module=>{const c=connections[module];return [module,{tag:c.tag,pause:c.pause,lastPost:c.lastPost,metrics:{...c.metrics}}];}));
+ if(keys.includes('diagnostics'))value.rb4Diagnostics=diag.snapshot();
+ return value;
 }
-const diag=new Diagnostics(()=>config);
+const sessionBatch=createSessionBatcher(sessionSnapshot);
+const diag=new Diagnostics(()=>config,{onChange:()=>sessionBatch.schedule('diagnostics')});
+function persistTransport({immediate=true}={}){
+ sessionBatch.schedule('transport');
+ if(!immediate)return Promise.resolve();
+ return sessionBatch.flush().catch(()=>{diag.log('WARN','CORE','Transport status could not be saved');});
+}
 const openSuiteWindow=createWindowLauncher(chrome);
 let serial=Promise.resolve();
 /** Serialize configuration and queue mutations, including cross-tab ownership. */
@@ -50,7 +58,7 @@ const ready=(async()=>{
   diag.log('INFO','CORE','Service worker initialized');
   if(startupIssue)diag.log('WARN','CORE','Saved configuration needs review; affected capture disabled');
 })();
-function publicState(){return {presetEnabled:config.presetEnabled,scannerEnabled:config.scannerEnabled,iscopeEnabled:config.iscopeEnabled};}
+function publicState(){return {presetEnabled:config.presetEnabled,scannerEnabled:config.scannerEnabled,iscopeEnabled:config.iscopeEnabled,scannerCaptureEnabled:config.scannerEnabled&&!connections.SCANNER.pause,iscopeCaptureEnabled:config.iscopeEnabled&&!connections.ISCOPE.pause};}
 function uiSender(s){return typeof s.url==='string' && s.url.startsWith(chrome.runtime.getURL('ui/'));}
 function pageSender(s,mod){return s.frameId===0 && Number.isInteger(s.tab?.id) && moduleForUrl(s.url)===mod;}
 async function broadcast(){const tabs=await chrome.tabs.query({});await Promise.allSettled(tabs.filter(t=>moduleForUrl(t.url)).map(t=>chrome.tabs.sendMessage(t.id,{kind:'rb4.config',state:publicState()},{frameId:0})));}
@@ -75,14 +83,14 @@ async function post(p){
     const res=await fetch(target.postUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
     status=res.status;await confirmReply(res);
     const ms=Math.round(performance.now()-start);
-    if(p.revision===c.revision){count(p.module,'accepted');count(p.module,'httpMs',ms);c.lastPost={accepted:true,status,ms,module:p.module,code:'accepted',time:new Date().toISOString()};await persistTransport();}
+    if(p.revision===c.revision){count(p.module,'accepted');count(p.module,'httpMs',ms);c.lastPost={accepted:true,status,ms,module:p.module,code:'accepted',time:new Date().toISOString()};await persistTransport({immediate:false});}
     diag.log('DEBUG',p.module,'HTTP request accepted; cache unverified',{status,ms,characters:p.body.length});
   }catch(error){
     const ms=Math.round(performance.now()-start),code=failureCode(error);
     if(p.revision===c.revision&&!c.pause){
       count(p.module,'failed');c.lastPost={accepted:false,status,ms,module:p.module,code,time:new Date().toISOString()};
       c.pause={code,time:c.lastPost.time};count(p.module,'dropped',c.waiting.splice(0).length);
-      await persistTransport();
+      await Promise.all([persistTransport(),broadcast().catch(()=>{})]);
       diag.log(['network_error','timeout'].includes(code)?'WARN':'ERROR',p.module,OUTCOMES[code],{status,ms});
     }
   }
@@ -133,6 +141,10 @@ async function dispatch(m,s){
     if(c.revision!==revision)return {state:'unknown'};
     c.health=health;return health;
   }
+  if(m.kind==='rb4.status'){
+    const snapshot=diag.snapshot({includeLogs:!!m.includeLogs&&m.logsRevision!==diag.logsRevision});
+    return {configRevision,...(m.configRevision!==configRevision?{config}:{}),queue:queueState,owner,...snapshot,active:modules.reduce((n,m)=>n+connections[m].active,0),waiting:modules.reduce((n,m)=>n+connections[m].waiting.length,0),startupIssue,connections:transportSnapshot()};
+  }
   if(m.kind==='rb4.get')return {config,queue:queueState,owner,...diag.snapshot(),active:modules.reduce((n,m)=>n+connections[m].active,0),waiting:modules.reduce((n,m)=>n+connections[m].waiting.length,0),startupIssue,transport:transportSnapshot().SCANNER,connections:transportSnapshot()};
   if(m.kind==='rb4.save')return locked(async()=>{
     const updated=normalizeConfig(m.config);
@@ -142,7 +154,7 @@ async function dispatch(m,s){
       c.revision++;c.health=null;c.lastPost=null;c.pause=null;c.tag=tags[i];
       count(module,'dropped',c.waiting.splice(0).length);c.metrics={captured:0,accepted:0,failed:0,dropped:0,httpMs:0};
     }});
-    config=updated;pending=null;startupIssue=false;await persistTransport();
+    config=updated;configRevision=crypto.randomUUID();pending=null;startupIssue=false;await persistTransport();
     if(!config.presetEnabled){pending=null;await setOwner(null);}
     diag.log('INFO','CORE','Settings saved',{preset:config.presetEnabled,scanner:config.scannerEnabled,iscope:config.iscopeEnabled,keyConfigured:!!config.apiKey});await broadcast();return {ok:true,config};
   });
@@ -150,10 +162,10 @@ async function dispatch(m,s){
     const module=m.module==='ISCOPE'?'ISCOPE':'SCANNER',c=connections[module];
     if(!normalizeApiKey(connectionFor(config,module).apiKey))throw new Error('Save a valid RB4 API GUID first.');
     c.health=null;c.revision++;count(module,'dropped',c.waiting.splice(0).length);c.pause=null;
-    await persistTransport();diag.log('INFO',module,'Delivery resumed for future captures');return {ok:true};
+    await persistTransport();await broadcast();diag.log('INFO',module,'Delivery resumed for future captures');return {ok:true};
   });
-  if(m.kind==='rb4.debug')return locked(async()=>{config=normalizeConfig({...config,debug:!!m.enabled,logLevel:m.level});await chrome.storage.local.set({rb4Config:config});diag.log('INFO','CORE','Diagnostics configured');return {ok:true};});
-  if(m.kind==='rb4.clear'){await diag.clear();return {ok:true};}
+  if(m.kind==='rb4.debug')return locked(async()=>{config=normalizeConfig({...config,debug:!!m.enabled,logLevel:m.level});await chrome.storage.local.set({rb4Config:config});configRevision=crypto.randomUUID();diag.log('INFO','CORE','Diagnostics configured');return {ok:true};});
+  if(m.kind==='rb4.clear'){await diag.clear();await sessionBatch.flush();return {ok:true};}
   if(m.kind==='rb4.resetQueue')return locked(async()=>{pending=null;await chrome.storage.local.remove('rb4Queue');queueState={};await broadcast();diag.log('INFO','PRESET','Queue reset');return {ok:true};});
   if(m.kind==='rb4.test'){
     // Read-only probe: never manufacture scout records or claim cache insertion.

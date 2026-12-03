@@ -40,3 +40,11 @@ test('context loss while applying a preset prevents further clicks, commit and r
  const f=fixture('preset.js');await flush();f.setHandler(()=>Promise.resolve({success:true,value:{token:'token',name:'A'}}));await f.tick();assert.deepEqual(f.clicks,['Presets list']);
  f.runtime.id=undefined;await f.tick();assert.deepEqual(f.clicks,['Presets list']);assert.equal(f.timers.size,0);assert.equal(f.sent.length,2);assert.equal(f.configs.size,0);
 });
+test('capture pause disables the page hook without changing saved enable flags or preset control',async()=>{
+ const f=fixture('bridge.js');await flush();
+ for(const fn of f.configs)fn({kind:'rb4.config',state:{scannerEnabled:true,presetEnabled:true,scannerCaptureEnabled:false}});
+ assert.equal(f.published.at(-1).enabled,false);const before=f.sent.length;
+ for(let i=0;i<50;i++)f.emit(packet);await flush();assert.equal(f.sent.length,before);
+ for(const fn of f.configs)fn({kind:'rb4.config',state:{scannerEnabled:true,presetEnabled:true,scannerCaptureEnabled:true}});
+ f.emit(packet);await flush();assert.equal(f.sent.length,before+1);assert.equal(f.published.at(-1).enabled,true);
+});

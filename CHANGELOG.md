@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 — 2026-12-03
+
+- Compact revisioned status/config/log requests; update visible UI every two seconds and reuse unchanged metric nodes. Cache Connection availability RPCs.
+- Share two-second batches for successful transport/session diagnostics; preserve immediate ordered critical persistence.
+- Suspend paused capture at the bridge without disabling presets or saved module flags; cancel clone readers and suppress stale Fetch/XHR work after resume.
+- Preserve full-state/legacy-worker compatibility, settings, payloads and reload guards. Add regression tests and a synthetic before/after benchmark; see docs/PERFORMANCE.md.
+
+
 ## 1.4.2 — 2026-12-03
 
 - Apply Darren feedback: Rage Systems Limited attribution, iScout Monitor/iScout labels, About-only third-party badge and default http://localhost (port 80). Preserve Steering authorship, GPL-3.0-only code and source/asset credits.

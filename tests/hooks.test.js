@@ -35,3 +35,23 @@ test('iScope hook returns the original fetch response and captures a textual sam
   assert.equal(published.find(p=>p.body)?.body,'{"x":1}');
   const before=published.length;url='https://evil.example/api';assert.equal(await window.fetch('/api'),response);await new Promise(r=>setTimeout(r,10));assert.equal(published.length,before);
 });
+test('iScope pause cancels only its clone reader and never publishes a pre-pause body after resume',async()=>{
+ const listeners=[],published=[];let release,cancelled=0,released=0;
+ const reader={read:()=>new Promise(r=>release=r),async cancel(){cancelled++;release?.({done:true});},releaseLock(){released++;}};
+ const response={url:'https://iscope.online/api',status:200,headers:{get:()=> 'application/json'},clone:()=>({body:{getReader:()=>reader}})};
+ const window={fetch:async()=>response,addEventListener(t,fn){listeners.push(fn);},postMessage:m=>published.push(m)};
+ class Xhr{send(){}}
+ vm.runInNewContext(fs.readFileSync(new URL('../modules/iscope-main.js',import.meta.url),'utf8'),{window,location:{origin:'https://iscope.online',href:'https://iscope.online/'},XMLHttpRequest:Xhr,URL,TextDecoder});
+ const enable=enabled=>listeners.forEach(fn=>fn({source:window,origin:'https://iscope.online',data:{source:'RB4_SUITE_CONTROL_12',enabled}}));
+ enable(true);assert.equal(await window.fetch('/api'),response);assert.ok(release);enable(false);enable(true);
+ for(let i=0;i<10;i++)await Promise.resolve();assert.equal(cancelled,1);assert.equal(released,1);assert.equal(published.filter(m=>m.body||m.drop).length,0);
+});
+test('iScope XHR started before pause is not replayed after resume; subsequent XHR remains native',()=>{
+ const listeners=[],published=[];
+ class Xhr{constructor(){this.responseURL='https://iscope.online/api';this.status=200;this.responseText='NEW_BODY';this.listeners=[];}send(){return 'native result';}getResponseHeader(){return 'application/json';}addEventListener(t,fn){this.listeners.push(fn);}finish(){this.listeners.forEach(fn=>fn());}}
+ const window={fetch:async()=>{},addEventListener(t,fn){listeners.push(fn);},postMessage:m=>published.push(m)};
+ vm.runInNewContext(fs.readFileSync(new URL('../modules/iscope-main.js',import.meta.url),'utf8'),{window,location:{origin:'https://iscope.online',href:'https://iscope.online/'},XMLHttpRequest:Xhr,URL,TextDecoder});
+ const enable=enabled=>listeners.forEach(fn=>fn({source:window,origin:'https://iscope.online',data:{source:'RB4_SUITE_CONTROL_12',enabled}}));
+ enable(true);const old=new Xhr();assert.equal(old.send(),'native result');enable(false);enable(true);old.finish();assert.equal(published.filter(m=>m.body).length,0);
+ const next=new Xhr();assert.equal(next.send(),'native result');next.finish();assert.equal(published.find(m=>m.body)?.body,'NEW_BODY');
+});

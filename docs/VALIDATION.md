@@ -1,4 +1,16 @@
-# Validation — 1.4.2
+# Validation — 1.5.0
+
+86 unit/integration tests pass, including the 75 baseline tests and new batching, revisioned status/log, bridge pause and stale Fetch/XHR tests. Current package checks cover 18 resources, 49 UI IDs and 37 JavaScript/CommonJS files. The 1.4.2 validation below remains historical baseline evidence.
+
+Browser checks now exercise the lightweight protocol, old-worker fallback, unchanged metric nodes and logs requested only in Diagnostics. Real Edge checks include a synthetic page/local Hub verifying native event delivery, suspension of 50 paused messages, explicit future-only resume and saved state across browser restart. The benchmark sends no real game/cache records. See [PERFORMANCE.md](PERFORMANCE.md) for the measured operation counts, batching tradeoff and remaining live validation.
+
+The user reported the 1.5.0 build working before publication on 2026-12-03. A native Chrome check found the extension still running 1.3.2 after files had been updated to 1.5.0. Reloading the same extension preserved its identity/settings and showed all three modules Enabled, both API keys ready, a normal 1000×760 Suite window and successful window/tab commands. The existing Suite view was reused as designed. No real keys were edited during that check. This confirms the reload requirement; it is not a measured live import into every RB4 cache.
+
+Windows PowerShell 5.1 and PowerShell 7 also passed preview, backup and checksum validation for the 1.4.2→1.5.0 updater. Performance results remain synthetic; no test can guarantee all browser/Hub/site combinations.
+
+## Baseline 1.4.2 validation
+
+### Validation — 1.4.2
 
 Validated on Windows on 2026-12-03. The user reported the latest Integration Suite build valid and authorized publication. That report is not treated as a measured live-import test for every module.
 

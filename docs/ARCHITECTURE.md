@@ -133,3 +133,7 @@ The UI guards form revisions so a periodic reply from before an edit/save cannot
 core/connection-health.js shares/caches GET probes per module, endpoint and revision for 30 seconds. Health is reachability/HTTP suitability only; it never validates the key/cache. Known unavailable/paused captures are skipped before counters/logs. The initial real delivery failure is recorded once; resume is explicit and does not replay packets.
 
 Install-Update.ps1 supports native Windows PowerShell 5.1 and PowerShell 7. JSON arrays are assigned directly rather than wrapping non-enumerated pipeline output. Read-only .NET hashing works under WhatIf. Source/target paths, package metadata, hashes, backup and rollback are verified. Manual overwrite requires retaining the loaded extension identity and reloading its worker/site tabs.
+
+## Performance build 1.5.0
+
+The revisioned rb4.status protocol omits unchanged configuration/logs; rb4.get remains compatible for exports/old clients. Logs are requested only in Diagnostics. Noncritical diagnostics and successful transport metadata share a two-second session batch; critical save/pause/resume/clear barriers flush in order. Preset queue/owner storage remains immediate. Separate capture-enable flags stop page forwarding on a delivery pause while configured enable flags and preset control remain unchanged. iScope clone readers are cancelled, and generation checks reject stale Fetch/XHR work after resume. See PERFORMANCE.md for behavior, measurements and durability limits.

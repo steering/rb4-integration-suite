@@ -19,3 +19,5 @@ Contributions intended for inclusion must be compatible with this project's GPL-
 Optional UI check: provide installed Playwright via PLAYWRIGHT_MODULE and Chrome via CHROME_PATH, then run `node scripts/browser-ui.cjs`. This uses a mocked extension API; manually validate the loaded extension and real RB4 destinations separately.
 
 Real extension persistence/compatibility check: set PLAYWRIGHT_MODULE and EXTENSION_BROWSER_PATH, then run `node scripts/extension-ui.cjs`. Use a browser accepting unpacked extensions. It creates disposable profiles and uses synthetic keys only. The Windows installer must be checked under native Windows PowerShell 5.1 as well as PowerShell 7, with WhatIf, backup and byte hashes.
+
+Performance comparison: `node scripts/benchmark-performance.js` requires the Git source checkout with published 1.4.2 history. It uses synthetic HTTP replies and writes its report under test-results/. Do not interpret message/write counts or synthetic timings as production CPU/RAM/Hub throughput measurements. See docs/PERFORMANCE.md.

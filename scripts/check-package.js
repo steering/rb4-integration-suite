@@ -10,7 +10,7 @@ export function checkPackage({checksums=false}={}){
  if(manifest.version!==pkg.version)throw new Error('Manifest/package versions differ');
  if(manifest.author!=='Steering'||pkg.author!=='Steering'||pkg.license!=='GPL-3.0-only')throw new Error('Author/license metadata mismatch');
  if(manifest.action.default_popup!=='ui/index.html')throw new Error('Toolbar popup must use the shared Suite interface');
- const resources=[manifest.background.service_worker,...Object.values(manifest.icons),...manifest.content_scripts.flatMap(s=>s.js),'ui/index.html','ui/app.js','ui/save-settings.js','ui/help.js','ui/theme.css','core/window.js'];
+ const resources=[manifest.background.service_worker,...Object.values(manifest.icons),...manifest.content_scripts.flatMap(s=>s.js),'ui/index.html','ui/app.js','ui/save-settings.js','ui/state-client.js','core/session-batcher.js','ui/help.js','ui/theme.css','core/window.js'];
  for(const relative of resources)if(!fs.statSync(path.join(root,relative)).isFile())throw new Error('Missing resource: '+relative);
  const html=read('ui/index.html'),app=read('ui/app.js'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
  if(new Set(ids).size!==ids.length)throw new Error('Duplicate interface IDs');

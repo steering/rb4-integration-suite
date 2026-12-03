@@ -1,12 +1,16 @@
-# RB4 Integration Suite — 1.4.2
+# RB4 Integration Suite — 1.5.0
 
 **Criada e mantida por Steering · Código GPL-3.0-only**
 
 Rotação de presets, captura do iScout/iScope e diagnósticos em uma extensão Chrome. Software de terceiros: **Rage Systems Limited não presta suporte para a Suite**. Utilize os [Issues do projeto](https://github.com/steering/rb4-integration-suite/issues).
 
-[English](README.md) · [Notas da versão](docs/RELEASE-1.4.2.md) · [Arquitetura](docs/ARQUITETURA.md) · [Validação](docs/VALIDATION.md) · [Créditos](THIRD_PARTY_NOTICES.md)
+[English](README.md) · [Notas da versão](docs/RELEASE-1.5.0.md) · [Arquitetura](docs/ARQUITETURA.md) · [Validação](docs/VALIDATION.md) · [Créditos](THIRD_PARTY_NOTICES.md)
 
-## Novidades da 1.4.2
+## Melhorias de desempenho na 1.5.0
+
+Status menor a cada dois segundos, logs sob demanda, gravações de sessão não críticas agrupadas e suspensão da captura durante pausa. Configurações, pausas e estado do Switch continuam com gravação imediata. Recarregue a extensão e as abas dos sites. Consulte [medições e limites](docs/PERFORMANCE.md) e [notas 1.5.0](docs/RELEASE-1.5.0.md).
+
+## Recursos de integração mantidos da 1.4.2
 
 - Popup compacto, **Open window** em janela normal redimensionável e **Open tab**. Uma tela existente é reutilizada e alterações pendentes são salvas antes da abertura.
 - Cartões do Dashboard abrem as respectivas configurações, por clique ou teclado.
@@ -21,7 +25,7 @@ Rotação de presets, captura do iScout/iScope e diagnósticos em uma extensão 
 
 Use Chrome 120+ ou navegador Chromium compatível, RB4/HTTP Hub acessível pelo navegador, API Key atual vinculada ao cache desejado e abas iScout/iScope recebendo dados. Node só é necessário para desenvolvimento.
 
-Baixe o [ZIP 1.4.2](https://github.com/steering/rb4-integration-suite/releases/tag/v1.4.2), extraia em pasta permanente e abra chrome://extensions. Ative Modo do desenvolvedor, escolha **Carregar sem compactação** e selecione a pasta com manifest.json. Abra o popup e o **How To**, disponível em inglês e português.
+Baixe o [ZIP 1.5.0](https://github.com/steering/rb4-integration-suite/releases/tag/v1.5.0), extraia em pasta permanente e abra chrome://extensions. Ative Modo do desenvolvedor, escolha **Carregar sem compactação** e selecione a pasta com manifest.json. Abra o popup e o **How To**, disponível em inglês e português.
 
 ## Atualizar mantendo as configurações
 
@@ -70,7 +74,7 @@ Diagnostics oferece filtros, DEBUG/TRACE e **Export JSON**, sem API Keys ou corp
 
 Node 22+: `npm test`, `npm run check`, `npm run package` e `node scripts/check-package.js --checksums`.
 
-**75 testes automatizados** cobrem contratos, migração, concorrência, pausas, salvamento e ciclo do Switch. Há testes da interface Chrome com APIs simuladas e da extensão real em perfis isolados do Edge, inclusive após reiniciar o navegador. Prévia, cópia, backup e hashes do instalador foram verificados no Windows PowerShell 5.1 e PowerShell 7. O usuário informou que a última versão está válida antes da publicação; isso não comprova importação real em todos os módulos. Consulte [VALIDATION.md](docs/VALIDATION.md).
+**86 testes automatizados** cobrem contratos, migração, concorrência, pausas, salvamento e ciclo do Switch. Há testes da interface Chrome com APIs simuladas e da extensão real em perfis isolados do Edge, inclusive após reiniciar o navegador. Prévia, cópia, backup e hashes do instalador foram verificados no Windows PowerShell 5.1 e PowerShell 7. O usuário informou que a última versão está válida antes da publicação; isso não comprova importação real em todos os módulos. Consulte [VALIDATION.md](docs/VALIDATION.md).
 
 O workflow de release executa testes e empacotamento quando package.json muda em main, cria a tag e publica ZIP/SHA256SUMS. Releases existentes não são sobrescritas. Os scripts opcionais de navegador e suas variáveis estão no README em inglês; Playwright não é dependência de execução da extensão.
 

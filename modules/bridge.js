@@ -6,7 +6,7 @@
   function alive(){if(stopped)return false;try{if(chrome.runtime.id)return true;}catch{/* Context already gone. */}stop();return false;}
   async function send(message){if(!alive())return;try{return await chrome.runtime.sendMessage(message);}catch(error){if(/extension context invalidated/i.test(String(error?.message))||!alive())stop();}}
   function sync(){try{window.postMessage({source:'RB4_SUITE_CONTROL_12',enabled},location.origin);}catch{/* Page may already be unloading. */}}
-  function setState(s){if(!alive())return;enabled=!!s?.[module==='SCANNER'?'scannerEnabled':'iscopeEnabled'];sync();}
+  function setState(s){if(!alive())return;const flag=module==='SCANNER'?'scannerCaptureEnabled':'iscopeCaptureEnabled',legacy=module==='SCANNER'?'scannerEnabled':'iscopeEnabled';enabled=!!(s?.[flag]??s?.[legacy]);sync();}
   function drop(){if(Date.now()-lastDrop<1000)return;lastDrop=Date.now();void send({kind:'rb4.hookDrop'});}
   function onPageMessage(e){
     if(e.source!==window||e.origin!==location.origin)return;

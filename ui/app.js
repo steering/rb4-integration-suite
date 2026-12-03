@@ -1,3 +1,4 @@
+import {createStateClient} from './state-client.js';
 /** Popup and detached diagnostics window share the same interface and RPC layer. */
 import {saveAndConfirm} from './save-settings.js';
 import {OUTCOMES} from '../core/transport.js';
@@ -20,16 +21,33 @@ function markDirty(){dirty=true;formRevision++;}
 function formLoading(loading){document.querySelectorAll('main input,main select,.save,#defaultHub,#addPreset').forEach(n=>n.disabled=loading);}
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 async function rpc(kind,fields={}){const r=await chrome.runtime.sendMessage({kind,...fields});if(!r?.success)throw new Error(r?.error||'Service worker unavailable.');return r.value;}
+const stateClient=createStateClient(rpc);
+const healthCache=new Map();
 function notice(message,error=false){$('notice').textContent=message;$('notice').className=error?'error':'';}
-function page(id){currentPage=id;document.querySelector('main').scrollTop=0;document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);document.querySelectorAll('nav button').forEach(b=>{const selected=b.dataset.page===id;b.classList.toggle('selected',selected);b.setAttribute('aria-current',selected?'page':'false');});if(id==='diagnostics')renderLogs();}
+function page(id){currentPage=id;document.querySelector('main').scrollTop=0;document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);document.querySelectorAll('nav button').forEach(b=>{const selected=b.dataset.page===id;b.classList.toggle('selected',selected);b.setAttribute('aria-current',selected?'page':'false');});if(id==='diagnostics')renderLogs();void refresh();}
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function addPreset(p={name:'',interval:20,days:Array(7).fill(true)}){
  const row=el('div',undefined,'preset-row');const name=el('input');name.className='preset-name';name.value=p.name;name.placeholder='Preset name';name.setAttribute('aria-label','Preset name');const nlabel=el('label','Preset name');nlabel.append(name);const interval=el('input');interval.type='number';interval.className='preset-interval';interval.min=1;interval.max=86400;interval.value=p.interval;const ilabel=el('label','Interval (seconds)');ilabel.append(interval);const d=el('div',undefined,'days');days.forEach((day,i)=>{const label=el('label');const c=el('input');c.type='checkbox';c.checked=!!p.days[i];label.append(c,document.createTextNode(day));d.append(label);});const remove=el('button','Remove preset');remove.addEventListener('click',()=>{row.remove();markDirty();});row.append(nlabel,ilabel,d,remove);$('presets').append(row);
 }
-function loadConfig(c){formLoading(false);for(const k of ['presetEnabled','scannerEnabled','iscopeEnabled','debug'])$(k).checked=c[k];connectionDraft={apiKey:c.apiKey,postUrl:c.postUrl,iscopeApiKey:c.iscopeApiKey,iscopePostUrl:c.iscopePostUrl};for(const k of ['resetTime','logLevel'])$(k).value=c[k];drawConnection();$('presets').replaceChildren();c.presets.forEach(addPreset);dirty=false;}
+function loadConfig(c){healthCache.clear();formLoading(false);for(const k of ['presetEnabled','scannerEnabled','iscopeEnabled','debug'])$(k).checked=c[k];connectionDraft={apiKey:c.apiKey,postUrl:c.postUrl,iscopeApiKey:c.iscopeApiKey,iscopePostUrl:c.iscopePostUrl};for(const k of ['resetTime','logLevel'])$(k).value=c[k];drawConnection();$('presets').replaceChildren();c.presets.forEach(addPreset);dirty=false;}
 function readConfig(){keepConnection();const c={...connectionDraft};for(const k of ['presetEnabled','scannerEnabled','iscopeEnabled','debug'])c[k]=$(k).checked;for(const k of ['resetTime','logLevel'])c[k]=$(k).value;c.presets=Array.from($('presets').children).map(row=>({name:row.querySelector('.preset-name').value,interval:Number(row.querySelector('.preset-interval').value),days:[...row.querySelectorAll('.days input')].map(x=>x.checked)}));return c;}
-function renderMetrics(s){const m=s.metrics||{};const list=[['Captured',m.captured||0],['HTTP accepted',m.accepted||0],['Failed',m.failed||0],['Dropped*',m.dropped||0],['Preset switches',m.switches||0],['Mean accepted RTT',m.accepted?`${Math.round(m.httpMs/m.accepted)} ms`:'—'],['In flight',s.active||0],['Waiting',s.waiting||0]];$('metrics').replaceChildren(...list.map(([name,value])=>{const item=el('div');item.append(el('span',name),el('strong',value));return item;}));}
-function renderLogs(force=false){if(!snapshot||currentPage!=='diagnostics')return;const filter=$('filter').value,term=$('search').value.toLowerCase();const rows=snapshot.logs.filter(l=>(filter==='ALL'||l.module===filter)&&JSON.stringify(l).toLowerCase().includes(term));const signature=JSON.stringify(rows);if(!force&&signature===lastRendered)return;lastRendered=signature;const box=$('logs');const old=box.scrollTop;box.replaceChildren(...rows.map(l=>{const time=new Date(l.time).toLocaleTimeString('en-GB',{hour12:false});const details=Object.entries(l.details||{}).map(([k,v])=>`${k}=${v}`).join(' ');return el('div',`${time} [${l.level}] [${l.module}] ${l.event}${details?' · '+details:''}`,`log ${l.level}`);}));box.scrollTop=$('follow').checked?box.scrollHeight:old;$('logSummary').textContent=`${rows.length} shown / ${snapshot.logs.length} retained`;}
+let metricRows=[],lastMetrics='';
+function renderMetrics(s){
+ const m=s.metrics||{};const list=[['Captured',m.captured||0],['HTTP accepted',m.accepted||0],['Failed',m.failed||0],['Dropped*',m.dropped||0],['Preset switches',m.switches||0],['Mean accepted RTT',m.accepted?`${Math.round(m.httpMs/m.accepted)} ms`:'—'],['In flight',s.active||0],['Waiting',s.waiting||0]];
+ const signature=JSON.stringify(list);if(signature===lastMetrics)return;lastMetrics=signature;
+ if(!metricRows.length){metricRows=list.map(([name])=>{const item=el('div'),value=el('strong');item.append(el('span',name),value);return {item,value};});$('metrics').replaceChildren(...metricRows.map(row=>row.item));}
+ list.forEach(([,value],i)=>{const text=String(value);if(metricRows[i].value.textContent!==text)metricRows[i].value.textContent=text;});
+}
+function renderLogs(force=false){
+ if(!snapshot||currentPage!=='diagnostics')return;
+ const filter=$('filter').value,term=$('search').value.toLowerCase();
+ const signature=JSON.stringify([snapshot.logsRevision??snapshot.logs,filter,term]);
+ if(!force&&signature===lastRendered)return;lastRendered=signature;
+ const rows=snapshot.logs.filter(l=>(filter==='ALL'||l.module===filter)&&JSON.stringify(l).toLowerCase().includes(term));
+ const box=$('logs'),old=box.scrollTop;
+ box.replaceChildren(...rows.map(l=>{const time=new Date(l.time).toLocaleTimeString('en-GB',{hour12:false});const details=Object.entries(l.details||{}).map(([k,v])=>`${k}=${v}`).join(' ');return el('div',`${time} [${l.level}] [${l.module}] ${l.event}${details?' · '+details:''}`,`log ${l.level}`);}));
+ box.scrollTop=$('follow').checked?box.scrollHeight:old;$('logSummary').textContent=`${rows.length} shown / ${snapshot.logs.length} retained`;
+}
 function renderState(s){snapshot=s;$('health').textContent=s.startupIssue?'Saved settings need review':Object.values(s.connections||{}).some(c=>c.pause)?'Delivery paused; check Connections':'Service worker connected';$('pState').textContent=s.config.presetEnabled?'Enabled':'Disabled';$('sState').textContent=s.config.scannerEnabled?'Enabled':'Disabled';$('iState').textContent=s.config.iscopeEnabled?'Enabled':'Disabled';$('keyState').textContent=`${s.config.apiKey?'iScout ready':'iScout missing'} / ${s.config.iscopeApiKey?'iScope ready':'iScope missing'}`;$('debugBadge').textContent=s.config.debug?'ON':'';
 const transport=s.connections?.[selectedModule()];const pause=transport?.pause,last=transport?.lastPost;
 $('deliveryState').textContent=pause?(OUTCOMES[pause.code]||'Delivery paused'):last?`${OUTCOMES[last.code]||'Last POST completed'} (HTTP ${last.status||'none'}).`:'Waiting for a real captured packet.';
@@ -38,20 +56,22 @@ $('connectionMetrics').textContent=transport?`Captured: ${transport.metrics.capt
 const q=s.queue||{};$('queueState').textContent=`Owner tab: ${s.owner??'None'} | Next index: ${q.index??0} | Next execution: ${q.nextAt?new Date(q.nextAt).toLocaleTimeString('en-GB'):'Not scheduled'}`;renderMetrics(s);renderLogs();}
 let checkingHealth=false;
 async function refreshConnectionHealth(){
- if(checkingHealth)return;
- checkingHealth=true;const selected=selectedModule(),revision=formRevision;
+ if(currentPage!=='connection'||checkingHealth)return;
+ const selected=selectedModule(),revision=formRevision,cached=healthCache.get(selected);
+ if(cached&&Date.now()-cached.fetchedAt<30000){$('connectionHealth').textContent=cached.message||healthMessage(cached.state);return;}
+ checkingHealth=true;
  try{
   const health=await rpc('rb4.health',{module:selected});
-  if(selected===selectedModule()&&revision===formRevision)$('connectionHealth').textContent=healthMessage(health.state);
+  if(revision===formRevision){healthCache.set(selected,{state:health.state,fetchedAt:Date.now()});if(selected===selectedModule())$('connectionHealth').textContent=healthMessage(health.state);}
  }catch{
-  if(selected===selectedModule()&&revision===formRevision)$('connectionHealth').textContent=portuguese?'Verificação de conexão indisponível. Recarregue a extensão.':'Connection check unavailable. Reload the extension.';
+  if(revision===formRevision){const message=portuguese?'Verificação de conexão indisponível. Recarregue a extensão.':'Connection check unavailable. Reload the extension.';healthCache.set(selected,{message,fetchedAt:Date.now()});if(selected===selectedModule())$('connectionHealth').textContent=message;}
  }finally{checkingHealth=false;}
 }
 async function refresh(){
  if(refreshing||document.hidden)return;
  refreshing=true;const revision=formRevision;
  try{
-  const s=await rpc('rb4.get');if(saving||revision!==formRevision)return;
+  const s=await stateClient.read({includeLogs:currentPage==='diagnostics'});if(saving||revision!==formRevision)return;
   if(!dirty)loadConfigIfChanged(s.config);
   renderState(s);
   // Hub health must never delay or suppress saved settings/status rendering.
@@ -59,7 +79,7 @@ async function refresh(){
  }catch{$('health').textContent='Service worker unavailable';}
  finally{refreshing=false;}
 }
-let loaded='';function loadConfigIfChanged(c){const serial=JSON.stringify(c);if(serial!==loaded){loadConfig(c);loaded=serial;}}
+let loaded='',loadedConfig=null;function loadConfigIfChanged(c){if(c===loadedConfig)return;const serial=JSON.stringify(c);if(serial!==loaded){loadConfig(c);loaded=serial;}loadedConfig=c;}
 async function action(fn){try{await fn();await refresh();}catch(e){notice(e.message,true);}}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.go)));document.querySelectorAll('main input,main select').forEach(n=>{if(!['debug','logLevel','filter','search','follow','showKey','helpLanguage','connectionModule'].includes(n.id))n.addEventListener('input',()=>markDirty());});$('presets').addEventListener('input',()=>markDirty());
 $('defaultHub').addEventListener('click',()=>{$('postUrl').value='http://localhost';markDirty();notice(portuguese?'Endereço padrão selecionado. Clique em Save settings para aplicar.':'Default address selected. Click Save settings to apply.');});
@@ -73,7 +93,7 @@ async function saveSettings(){
   await requestHubAccess(chrome,[config.postUrl,config.iscopePostUrl]);
   const saved=await saveAndConfirm(rpc,config);
   // Render the configuration acknowledged after storage succeeds, never a stale poll.
-  if(revision===formRevision){loadConfig(saved);loaded=JSON.stringify(saved);renderState({...snapshot,config:saved,startupIssue:false});}
+  if(revision===formRevision){loadConfig(saved);loaded=JSON.stringify(saved);loadedConfig=saved;renderState({...snapshot,config:saved,startupIssue:false});}
   notice('Settings saved.');
  }finally{saving=false;document.querySelectorAll('.save').forEach(b=>b.disabled=false);}
 }
@@ -119,7 +139,7 @@ $('probe').addEventListener('click',()=>action(async()=>{
 $('export').addEventListener('click',()=>action(async()=>{const s=await rpc('rb4.get');const report={version:chrome.runtime.getManifest().version,exportedAt:new Date().toISOString(),metrics:s.metrics,logs:s.logs,connections:s.connections,startupIssue:s.startupIssue,limitations:'HTTP acceptance is not cache insertion confirmation. Drop counts may be sampled.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download=`rb4-diagnostics-${new Date().toISOString().replace(/[:.]/g,'-')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Diagnostics export requested.');}));
 if(!location.search)document.body.classList.add('compact');
 if(location.hash==='#diagnostics')page('diagnostics');
-formLoading(true);void refresh();setInterval(refresh,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
+formLoading(true);void refresh();setInterval(refresh,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
 // The guide is local to the extension; it does not send settings or keys.
 $('helpLanguage').value=navigator.language.toLowerCase().startsWith('pt')?'pt-BR':'en';
 const drawHelp=()=>renderHowTo($('howToContent'),$('helpLanguage').value,page);

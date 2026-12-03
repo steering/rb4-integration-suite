@@ -121,3 +121,7 @@ A interface rejeita respostas periódicas anteriores à edição/salvamento. Sav
 A disponibilidade usa GET por módulo, com cache e compartilhamento de consultas por 30 segundos. Não valida chave/cache. Capturas sem conexão conhecida ou pausadas são ignoradas antes de aumentar contadores/logs; a primeira falha real é registrada, e a retomada é explícita, sem replay.
 
 O instalador funciona no Windows PowerShell 5.1/7: interpreta cada entrada JSON individualmente e usa hashing .NET somente de leitura compatível com WhatIf. Verifica caminho, metadados, hashes e backup, com rollback. A cópia manual mantém a identidade da extensão e exige recarregar extensão/abas.
+
+## Performance build 1.5.0
+
+The revisioned rb4.status protocol omits unchanged configuration/logs; rb4.get remains compatible for exports/old clients. Logs are requested only in Diagnostics. Noncritical diagnostics and successful transport metadata share a two-second session batch; critical save/pause/resume/clear barriers flush in order. Preset queue/owner storage remains immediate. Separate capture-enable flags stop page forwarding on a delivery pause while configured enable flags and preset control remain unchanged. iScope clone readers are cancelled, and generation checks reject stale Fetch/XHR work after resume. See PERFORMANCE.md for behavior, measurements and durability limits.

@@ -6,7 +6,7 @@ $sourceManifest=Get-Content -LiteralPath (Join-Path $source 'manifest.json') -Ra
 $packageMetadata=Get-Content -LiteralPath (Join-Path $source 'package.json') -Raw | ConvertFrom-Json
 if($sourceManifest.version -ne $packageMetadata.version -or $sourceManifest.name -ne 'RB4 Integration Suite (Third-party)' -or $packageMetadata.license -ne 'GPL-3.0-only'){throw 'Invalid source package metadata.'}
 $sourceVersion=$sourceManifest.version
-$supportedVersions=@('1.2.0','1.2.1','1.2.2','1.2.3','1.3.0','1.3.1','1.3.2','1.4.0','1.4.1','1.4.2')
+$supportedVersions=@('1.2.0','1.2.1','1.2.2','1.2.3','1.3.0','1.3.1','1.3.2','1.4.0','1.4.1','1.4.2','1.5.0')
 if(-not $SuitePath){
     $base='E:\IScoutPresetClicker-main'
     $candidates=@(Get-ChildItem -LiteralPath $base -Directory -ErrorAction SilentlyContinue | Where-Object Name -NotMatch '(?i)backup' | Where-Object {
