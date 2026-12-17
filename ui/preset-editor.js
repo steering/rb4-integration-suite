@@ -16,6 +16,6 @@ export function appendPreset(container,p,changed){
  actions.prepend(edit);
  const remove=make('button','Remove preset');remove.type='button';remove.addEventListener('click',()=>{row.remove();changed();});
  editor.append(nlabel,ilabel,days,remove);row.append(top,summary,actions,editor);
- function update(){title.textContent=name.value||'New preset';enabled.setAttribute('aria-label','Enable '+(name.value||'preset'));row.classList.toggle('preset-disabled',!enabled.checked);const selected=[...days.querySelectorAll('input')].map((c,i)=>c.checked?['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]:null).filter(Boolean);summary.textContent=`${interval.value} s · ${selected.length===7?'Every day':selected.join(', ')||'No active days'} · ${enabled.checked?'Enabled':'Disabled'}`;}
+ function update(){title.toggleAttribute('data-no-translate',!!name.value);title.textContent=name.value||'New preset';enabled.setAttribute('aria-label','Enable '+(name.value||'preset'));row.classList.toggle('preset-disabled',!enabled.checked);const selected=[...days.querySelectorAll('input')].map((c,i)=>c.checked?['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]:null).filter(Boolean);summary.textContent=`${interval.value} s · ${selected.length===7?'Every day':selected.join(', ')||'No active days'} · ${enabled.checked?'Enabled':'Disabled'}`;}
  row.addEventListener('input',update);update();container.append(row);
 }

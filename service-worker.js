@@ -1,16 +1,17 @@
 import {createSessionBatcher} from './core/session-batcher.js';
 import {createConnectionValidator} from './core/connection-health.js';
-import {DEFAULTS,normalizeConfig,normalizeApiKey,normalizeEndpoint,moduleForUrl,queuePlan,completePlan,makePayload,MAX_CHARS,connectionFor} from './core/model.js';
+import {DEFAULTS,normalizeConfig,normalizeApiKey,normalizeEndpoint,moduleForUrl,queuePlan,completePlan,makePayload,makeRb3Payload,normalizeRb3Endpoint,MAX_CHARS,connectionFor} from './core/model.js';
 import {Diagnostics} from './core/diagnostics.js';
-import {confirmReply,failureCode,routeFromGet,OUTCOMES} from './core/transport.js';
+import {confirmReply,confirmRb3Reply,failureCode,routeFromGet,OUTCOMES} from './core/transport.js';
 import {createWindowLauncher} from './core/window.js';
 let config={...DEFAULTS}, queueState={}, owner=null, pending=null;
-const modules=['SCANNER','ISCOPE'];
+const modules=['SCANNER','ISCOPE','SCANNER_RB3'];
+const uiModule=m=>['ISCOPE','SCANNER_RB3'].includes(m.module)?m.module:'SCANNER';
 const connections=Object.fromEntries(modules.map(module=>[module,{revision:0,tag:'',pause:null,lastPost:null,waiting:[],active:0,health:null,metrics:{captured:0,accepted:0,failed:0,dropped:0,httpMs:0}}]));
 const validateConnection=createConnectionValidator();
 let startupIssue=false,configRevision=crypto.randomUUID();
 async function tagFor(c){
-  const bytes=new TextEncoder().encode(JSON.stringify([c.apiKey,c.postUrl,c.enabled]));
+  const bytes=new TextEncoder().encode(JSON.stringify([c.apiKey,c.postUrl,c.enabled,...(c.cacheName===undefined?[]:[c.cacheName])]));
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 function transportSnapshot(){return Object.fromEntries(modules.map(module=>{const c=connections[module];return [module,{health:c.health,pause:c.pause,lastPost:c.lastPost,active:c.active,waiting:c.waiting.length,metrics:{...c.metrics}}];}));}
@@ -58,7 +59,7 @@ const ready=(async()=>{
   diag.log('INFO','CORE','Service worker initialized');
   if(startupIssue)diag.log('WARN','CORE','Saved configuration needs review; affected capture disabled');
 })();
-function publicState(){return {presetEnabled:config.presetEnabled,scannerEnabled:config.scannerEnabled,iscopeEnabled:config.iscopeEnabled,scannerCaptureEnabled:config.scannerEnabled&&!connections.SCANNER.pause,iscopeCaptureEnabled:config.iscopeEnabled&&!connections.ISCOPE.pause};}
+function publicState(){return {presetEnabled:config.presetEnabled,scannerEnabled:config.scannerEnabled,iscopeEnabled:config.iscopeEnabled,scannerCaptureEnabled:['SCANNER','SCANNER_RB3'].some(m=>connectionFor(config,m).enabled&&!connections[m].pause),iscopeCaptureEnabled:connectionFor(config,'ISCOPE').enabled&&!connections.ISCOPE.pause};}
 function uiSender(s){return typeof s.url==='string' && s.url.startsWith(chrome.runtime.getURL('ui/'));}
 function pageSender(s,mod){return s.frameId===0 && Number.isInteger(s.tab?.id) && moduleForUrl(s.url)===mod;}
 async function broadcast(){const tabs=await chrome.tabs.query({});await Promise.allSettled(tabs.filter(t=>moduleForUrl(t.url)).map(t=>chrome.tabs.sendMessage(t.id,{kind:'rb4.config',state:publicState()},{frameId:0})));}
@@ -76,12 +77,12 @@ function drain(module){const c=connections[module];while(c.active<MAX_ACTIVE&&c.
 async function post(p){
   const c=connections[p.module],target=connectionFor(config,p.module);
   if(c.pause||c.health&&c.health.state!=='online')return;
-  if(!target.enabled||!target.apiKey||p.revision!==c.revision){count(p.module,'dropped');return;}
+  if(!target.enabled||(p.module!=='SCANNER_RB3'&&!target.apiKey)||p.revision!==c.revision){count(p.module,'dropped');return;}
   const start=performance.now();let status=0;
   try{
-    const payload=makePayload(p.module,p.body,target.apiKey,p.url);
+    const payload=p.module==='SCANNER_RB3'?makeRb3Payload(p.body,target.cacheName):makePayload(p.module,p.body,target.apiKey,p.url);
     const res=await fetch(target.postUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
-    status=res.status;await confirmReply(res);
+    status=res.status;await (p.module==='SCANNER_RB3'?confirmRb3Reply(res):confirmReply(res));
     const ms=Math.round(performance.now()-start);
     if(p.revision===c.revision){count(p.module,'accepted');count(p.module,'httpMs',ms);c.lastPost={accepted:true,status,ms,module:p.module,code:'accepted',time:new Date().toISOString()};await persistTransport({immediate:false});}
     diag.log('DEBUG',p.module,'HTTP request accepted; cache unverified',{status,ms,characters:p.body.length});
@@ -101,19 +102,31 @@ async function dispatch(m,s){
   if(m.kind==='rb4.capture'){
     const mod=moduleForUrl(s.url);if(!mod||!pageSender(s,mod)||m.module!==mod)throw new Error('Invalid capture origin.');
     if(!(mod==='SCANNER'?config.scannerEnabled:config.iscopeEnabled))return {ok:true,skipped:true};
-    const connection=connections[mod];
-    if(connection.pause)return {ok:false,skipped:true,paused:true};
-    if(connection.health&&connection.health.state!=='online'){
-      const revision=connection.revision;const health=await validateConnection(mod,connectionFor(config,mod).postUrl,revision);
-      if(connection.revision!==revision)return {ok:false,skipped:true};
-      connection.health=health;if(health.state!=='online')return {ok:false,skipped:true,unavailable:true};
+    if(typeof m.body!=='string'||m.body.length>MAX_CHARS||(mod==='ISCOPE'&&(m.status<200||m.status>=300||!Number.isInteger(m.status)||moduleForUrl(m.url)!=='ISCOPE'))){
+      if(connectionFor(config,mod).enabled&&!connections[mod].pause){count(mod,'captured');count(mod,'dropped');diag.log('WARN',mod,'Invalid, unsupported or oversized capture');}
+      return {ok:false,dropped:true};
     }
-    count(mod,'captured');
-    if(typeof m.body!=='string'||m.body.length>MAX_CHARS||(mod==='ISCOPE'&&(m.status<200||m.status>=300||!Number.isInteger(m.status)||moduleForUrl(m.url)!=='ISCOPE'))){count(mod,'dropped');diag.log('WARN',mod,'Invalid, unsupported or oversized capture');return {ok:false,dropped:true};}
-    diag.log('TRACE',mod,'Packet captured',{characters:m.body.length});
-    return submit({module:mod,body:m.body,url:m.url});
+    const destinations=mod==='SCANNER'?['SCANNER','SCANNER_RB3']:['ISCOPE'];
+    const results=await Promise.all(destinations.filter(id=>connectionFor(config,id).enabled).map(async id=>{
+      const connection=connections[id],revision=connection.revision,target=connectionFor(config,id);
+      if(connection.pause)return {ok:false,skipped:true,paused:true};
+      if(config.deliveryMode==='BOTH'||id==='SCANNER_RB3'||connection.health&&connection.health.state!=='online'){
+        const health=await validateConnection(id,target.postUrl,revision);
+        if(connection.revision!==revision||!connectionFor(config,id).enabled)return {ok:false,skipped:true};
+        connection.health=health;if(health.state!=='online')return {ok:false,skipped:true,unavailable:true};
+      }
+      count(id,'captured');diag.log('TRACE',id,'Packet captured',{characters:m.body.length});
+      return submit({module:id,body:m.body,url:m.url});
+    }));
+    return results.find(r=>r.queued)||results[0]||{ok:true,skipped:true};
   }
-  if(m.kind==='rb4.hookDrop'&&pageSender(s,moduleForUrl(s.url))&&moduleForUrl(s.url)){const mod=moduleForUrl(s.url);if(connections[mod].pause||connections[mod].health&&connections[mod].health.state!=='online')return {ok:true,skipped:true};count(mod,'dropped');diag.log('WARN',mod,'Capture skipped: size or bridge capacity limit');return {ok:true};}
+  if(m.kind==='rb4.hookDrop'&&pageSender(s,moduleForUrl(s.url))&&moduleForUrl(s.url)){
+    const mod=moduleForUrl(s.url);
+    for(const id of mod==='SCANNER'?['SCANNER','SCANNER_RB3']:['ISCOPE']){
+      if(!connectionFor(config,id).enabled||connections[id].pause||connections[id].health&&connections[id].health.state!=='online')continue;
+      count(id,'dropped');diag.log('WARN',id,'Capture skipped: size or bridge capacity limit');
+    }return {ok:true};
+  }
   if(m.kind==='rb4.presetPlan'&&pageSender(s,'SCANNER'))return locked(async()=>{
     if(!config.presetEnabled)return {wait:null};
     if(owner!==s.tab.id){if(await validOwner())return {wait:15000};pending=null;await setOwner(s.tab.id);diag.log('INFO','PRESET','Tab acquired rotation ownership',{tab:s.tab.id});}
@@ -136,7 +149,7 @@ async function dispatch(m,s){
   if(!uiSender(s))throw new Error('Unauthorized request.');
   if(m.kind==='rb4.open')return openSuiteWindow(m.mode==='tab'?'tab':'window');
   if(m.kind==='rb4.health'){
-    const module=m.module==='ISCOPE'?'ISCOPE':'SCANNER',c=connections[module],revision=c.revision;
+    const module=uiModule(m),c=connections[module],revision=c.revision;
     const health=await validateConnection(module,connectionFor(config,module).postUrl,revision);
     if(c.revision!==revision)return {state:'unknown'};
     c.health=health;return health;
@@ -159,8 +172,8 @@ async function dispatch(m,s){
     diag.log('INFO','CORE','Settings saved',{preset:config.presetEnabled,scanner:config.scannerEnabled,iscope:config.iscopeEnabled,keyConfigured:!!config.apiKey});await broadcast();return {ok:true,config};
   });
   if(m.kind==='rb4.resume')return locked(async()=>{
-    const module=m.module==='ISCOPE'?'ISCOPE':'SCANNER',c=connections[module];
-    if(!normalizeApiKey(connectionFor(config,module).apiKey))throw new Error('Save a valid RB4 API GUID first.');
+    const module=uiModule(m),c=connections[module];
+    if(module!=='SCANNER_RB3'&&!normalizeApiKey(connectionFor(config,module).apiKey))throw new Error('Save a valid RB4 API GUID first.');
     c.health=null;c.revision++;count(module,'dropped',c.waiting.splice(0).length);c.pause=null;
     await persistTransport();await broadcast();diag.log('INFO',module,'Delivery resumed for future captures');return {ok:true};
   });
@@ -170,14 +183,14 @@ async function dispatch(m,s){
   if(m.kind==='rb4.test'){
     // Read-only probe: never manufacture scout records or claim cache insertion.
     // Serialize against settings saves so the comparisons use a consistent snapshot.
-    const module=m.module==='ISCOPE'?'ISCOPE':'SCANNER',connection=connections[module];
+    const module=uiModule(m),connection=connections[module];
     const report=await locked(async()=>{
       const {rb4Config}=await chrome.storage.local.get('rb4Config');
       const target=connectionFor(config,module),key=target.apiKey;
       let endpointMatches=false;
-      try{endpointMatches=normalizeEndpoint(m.formUrl)===target.postUrl;}catch{/* Invalid unsaved input. */}
+      try{endpointMatches=(module==='SCANNER_RB3'?normalizeRb3Endpoint(m.formUrl):normalizeEndpoint(m.formUrl))===target.postUrl;}catch{/* Invalid unsaved input. */}
       return {
-        keyConfigured:!!key,
+        keyConfigured:!!key,cacheMatches:module==='SCANNER_RB3'&&m.formCache===target.cacheName&&(rb4Config?.rb3CacheName??'Default Cache')===target.cacheName,
         canonicalGuid:!!normalizeApiKey(key),
         storedMatches:(module==='ISCOPE'?(rb4Config?.iscopeApiKey??rb4Config?.apiKey):rb4Config?.apiKey)===key,
         formMatches:typeof m.formKey==='string'&&(normalizeApiKey(m.formKey)??m.formKey.trim())===key,
@@ -196,7 +209,7 @@ async function dispatch(m,s){
     const current=report.revision===connection.revision;
     const result={keyConfigured:report.keyConfigured,canonicalGuid:report.canonicalGuid,
       storedMatches:report.storedMatches,formMatches:report.formMatches,current,
-      endpointMatches:report.endpointMatches,
+      endpointMatches:report.endpointMatches,cacheMatches:report.cacheMatches,rb3:module==='SCANNER_RB3',
       reachable,routeAvailable,status,ms,lastPost:current?connection.lastPost:null,pause:current?connection.pause:null};
     diag.log(routeAvailable?'INFO':'WARN',module,'Connection diagnostics completed',{
       status,ms,reachable,routeAvailable,keyConfigured:report.keyConfigured,

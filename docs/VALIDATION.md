@@ -1,3 +1,13 @@
+# Validation — 1.7.1
+
+103 automated tests, plus Chrome UI and real unpacked Edge checks. Steering authorized publication on 2026-12-17 after receiving the acceptance package. Installer preview/update and installed checksums passed in Windows PowerShell 5.1 and PowerShell 7. New checks cover separate Dashboard state semantics, complete twelve-language catalogue keys/placeholders, static UI coverage, button-only controls and independent language preference. Browser flows exercise consolidated monitor navigation, selected configuration visibility, per-connection status/cache, saving and error drafts, all languages and guides, Arabic RTL, narrow detached layouts and preserved user values. The actual extension tests also verify locale across browser restart without changing rb4Config and preserve the synthetic dual-Hub transport checks. See [scope and limits](RELEASE-1.7.1.md). The earlier build evidence follows as historical context.
+
+# Validation — 1.7.0 local build
+
+97 tests pass. The eight new RB3 tests compare exact payloads and UTF-8 encoding, distinguish RB3 HTTP acceptance from RB4 JSON confirmation, preserve RB4-only migration, exercise RB3-only with empty keys and both destinations, quiet unavailable RB3, per-destination backpressure, stale revisions and session pause/restart/resume. Chrome UI checks verify mode selection, cache/address persistence and existing RB4 keys. Real unpacked Edge tests send synthetic page captures to two local HTTP routes and verify exact packet forms, both-mode delivery, quiet missing RB3 and RB3-only without keys. Native site message handling and existing preset persistence remain covered. No real Hub cache was modified by these tests; user acceptance of live RB3 import is pending.
+
+See [release notes](RELEASE-1.7.0.md) for source fingerprints and behavior limits. The 1.6.0 evidence follows as historical baseline.
+
 # Validation — 1.6.0
 
 89 automated tests pass, including legacy preset migration, individual enable flags, selected days and scheduling order. Browser UI checks cover six migrated cards, disable/edit/reorder/save/reopen, four columns at 1900px and narrow layouts. Actual unpacked Edge checks verify legacy preset migration and disabled state across browser restart, alongside independent connections and scoped capture pause/resume. Automated checks use synthetic fixtures. Steering authorized publication after local acceptance on 2026-12-17; this does not measure import into every live RB4 cache.

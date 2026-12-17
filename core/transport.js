@@ -3,13 +3,13 @@ export const MAX_REPLY_BYTES=65536;
 export const OUTCOMES=Object.freeze({
   accepted:'HTTP request accepted; cache insertion unverified',
   route_missing:'Hub delivery route not found; delivery paused',
-  access_denied:'RB4 refused access; delivery paused',
-  server_error:'RB4 returned a server error; delivery paused',
-  cache_error:'RB4 reported an internal cache error; delivery paused',
+  access_denied:'Hub refused access; delivery paused',
+  server_error:'Hub returned a server error; delivery paused',
+  cache_error:'Hub reported an internal cache error; delivery paused',
   rb4_rejected:'RB4 rejected the request; delivery paused',
   unconfirmed:'HTTP response has no success confirmation; delivery paused',
   http_error:'HTTP request rejected; delivery paused',
-  reply_too_large:'RB4 reply exceeded the size limit; delivery paused',
+  reply_too_large:'Hub reply exceeded the size limit; delivery paused',
   timeout:'Request timed out; delivery paused',
   network_error:'Hub connection failed; delivery paused'
 });
@@ -44,6 +44,11 @@ export async function confirmReply(response){
   if(result?.success===false)throw new DeliveryError('rb4_rejected');
   if(result?.success!==true||result.error||result.errors)throw new DeliveryError('unconfirmed');
   return true;
+}
+/** Original RB3 background.js accepts HTTP 2xx without a JSON success field. */
+export async function confirmRb3Reply(response){
+ if(!response.ok)return confirmReply(response);
+ void response.body?.cancel().catch(()=>{});return true;
 }
 export function failureCode(error){
   return error instanceof DeliveryError?error.code:error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'network_error';

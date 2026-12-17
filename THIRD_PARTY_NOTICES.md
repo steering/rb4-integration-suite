@@ -34,3 +34,13 @@ These assets remain credited to Rage Systems Limited and are distributed under t
 This is a **third-party extension**, not an official Ragebot extension. **Rage Systems Limited does not handle support queries for it.** Extension support is provided through https://github.com/steering/rb4-integration-suite/issues.
 
 No formal software registration or official product endorsement is claimed. The assets' usage permission and the right to credit the Suite do not change the support boundary.
+
+
+## RB3 scanner protocol reference (1.7.0)
+
+The installed Ragebot Monster Scanner 1.5 sockets.js and background.js were inspected to verify RB3 CacheName payload fields and HTTP acceptance. Credit remains with Rage Systems Limited. No reference files or binaries are bundled; the independent Suite adapter is maintained by Steering under GPL-3.0-only. Fingerprints and limitations: docs/RELEASE-1.7.0.md.
+
+
+## Language flag icons (1.7.1)
+
+Language selection uses flag-icons by Panayiotis Lipiridis and contributors, MIT license. Source: https://github.com/lipis/flag-icons at commit 0b7f5e045459dcbe10dcfa81cd8d4a03d47f3499. The original license is included in assets/flags/LICENSE, with provenance and fingerprints in assets/flags/SOURCE.json. These assets are separately licensed; Suite code remains Steering / GPL-3.0-only.

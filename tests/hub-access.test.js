@@ -29,7 +29,7 @@ test('permission request starts synchronously in the user gesture and rejects de
 });
 test('English guide explains cache lookup, key changes and third-party corporate attribution',()=>{
  const text=JSON.stringify(GUIDES.en);
- for(const term of ['Refresh','unknown','ignored','Rage Systems Limited','another reachable computer'])assert.ok(text.includes(term),term);
+ for(const term of ['Refresh','unknown','ignored','Rage Systems Limited','IP address and port'])assert.ok(text.includes(term),term);
 });
 test('both connection hosts are requested together in one gesture, deduplicating shared hosts',async()=>{
  const calls=[];const api={permissions:{request:args=>{calls.push(args);return Promise.resolve(true);}}};

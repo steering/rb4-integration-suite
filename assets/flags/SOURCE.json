@@ -1,0 +1,54 @@
+{
+  "repository": "https://github.com/lipis/flag-icons",
+  "commit": "0b7f5e045459dcbe10dcfa81cd8d4a03d47f3499",
+  "files": [
+    {
+      "file": "sa.svg",
+      "sha256": "5738c8cfca5fea63587cbcf69237996c8ce6283f8016853150686f37311b620e"
+    },
+    {
+      "file": "bg.svg",
+      "sha256": "b6d979fc96dc6b46c1697a5e05ecfe1fac1fa912ed480ca7a2a9b450f087faf6"
+    },
+    {
+      "file": "gb.svg",
+      "sha256": "b00396451ed507f48a49d43bea036a3cc7f5ff176864b8d576d8c65ae4cc4e76"
+    },
+    {
+      "file": "fr.svg",
+      "sha256": "d4ac2224848ee65ccacbaeddae54809db7e7347274e25add1f762c8a2fbf7da9"
+    },
+    {
+      "file": "de.svg",
+      "sha256": "9b64b096a76f28555c24097ddd98eda7e0f759aae7454449a8108846b2550166"
+    },
+    {
+      "file": "it.svg",
+      "sha256": "9fa88118818d9b64838f578e2babcca3d0630aed21b5c33b34aff7ac5ce506bc"
+    },
+    {
+      "file": "jp.svg",
+      "sha256": "bfea80baf9989383dc4bf7ca594ed95be0df0ff125bfc88d0bfa878eb0198022"
+    },
+    {
+      "file": "ro.svg",
+      "sha256": "c5d06f23f11f201ad37ee1eb820097378750dd1a3b59ec1f5d00218f001ef2e1"
+    },
+    {
+      "file": "es.svg",
+      "sha256": "2ef8bb53b96c20d99c27b3ee36e4723a78429c6077f8d4658f63085b110bea20"
+    },
+    {
+      "file": "th.svg",
+      "sha256": "329cc0d520536d6eb4b9304105f23650c2d02bbdba8f8696e996dbf166de6f2e"
+    },
+    {
+      "file": "tr.svg",
+      "sha256": "d2ffb5253aaa9c85c36c20058ce2402292e47bed34217e939c3b5da6886279e4"
+    },
+    {
+      "file": "br.svg",
+      "sha256": "b0a912826c3ffd7287435ebed66e18fe058e992309c00dc10b430dd41a29ba91"
+    }
+  ]
+}

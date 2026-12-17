@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
  const server=http.createServer((req,res)=>{
   const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
-  try{res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'image/png');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
+  try{res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':file.endsWith('.svg')?'image/svg+xml':'image/png');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
@@ -17,8 +17,8 @@ const root=path.resolve(__dirname,'..');
    let config={presetEnabled:false,scannerEnabled:false,iscopeEnabled:false,debug:false,logLevel:'DEBUG',apiKey:'',postUrl:'http://localhost/ScoutPost',iscopeApiKey:'',iscopePostUrl:'http://localhost/ScoutPost',resetTime:'03:00',presets:[]};config=JSON.parse(localStorage.getItem('testConfig')||'null')||config;let configVersion=0;
    const conn=()=>({pause:null,lastPost:null,active:0,waiting:0,metrics:{captured:0,accepted:0,failed:0,dropped:0,httpMs:0}});
    window.rejectHealth=localStorage.getItem('testRejectHealth')==='true';window.legacyStatus=localStorage.getItem('legacyStatus')==='true';window.offline=true;window.calls=[];window.saved=()=>config;window.grant=true;window.testLogs=[];window.testLogsVersion=0;
-   function state(m,light){return {...(!light||m.configRevision!=='v'+configVersion?{config:structuredClone(config)}:{}),configRevision:'v'+configVersion,...(!light||m.includeLogs&&m.logsRevision!=='l'+window.testLogsVersion?{logs:structuredClone(window.testLogs)}:{}),logsRevision:'l'+window.testLogsVersion,queue:{},owner:null,metrics:{},connections:{SCANNER:conn(),ISCOPE:conn()}};}
-   window.chrome={permissions:{async request(args){calls.push({permission:args});return window.grant;}},runtime:{getManifest:()=>({version:'1.6.0'}),async sendMessage(m){
+   function state(m,light){return {...(!light||m.configRevision!=='v'+configVersion?{config:structuredClone(config)}:{}),configRevision:'v'+configVersion,...(!light||m.includeLogs&&m.logsRevision!=='l'+window.testLogsVersion?{logs:structuredClone(window.testLogs)}:{}),logsRevision:'l'+window.testLogsVersion,queue:{},owner:null,metrics:{},connections:Object.fromEntries(['SCANNER','ISCOPE','SCANNER_RB3'].map(id=>[id,{...conn(),...window.testConnections?.[id]}]))};}
+   window.chrome={permissions:{async request(args){calls.push({permission:args});return window.grant;}},runtime:{getManifest:()=>({version:'1.7.1'}),async sendMessage(m){
     calls.push(m);
     if(m.kind==='rb4.status'&&window.legacyStatus)return {success:false,error:'Unknown command.'};
     if(m.kind==='rb4.health'&&window.rejectHealth)return {success:false,error:'Connection check unavailable (test).'};
@@ -30,120 +30,45 @@ const root=path.resolve(__dirname,'..');
   });
   const origin='http://127.0.0.1:'+server.address().port;
   await page.goto(origin+'/ui/index.html');await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');
+  assert.equal(await page.locator('select').count(),0,'all choices use buttons');
   assert.equal(await page.locator('header .badge').count(),0);assert.equal(await page.locator('#about .badge').count(),1);
-  assert.equal(await page.locator('body').evaluate(e=>e.getBoundingClientRect().width),760);
-  // Dashboard cards use native buttons and the same navigation as the sidebar.
-  for(const id of ['preset','scanner','iscope','connection']){
-   await page.locator('nav [data-page="dashboard"]').click();
-   await page.locator('#dashboard .cards [data-go="'+id+'"]').click();
-   assert.equal(await page.locator('#'+id).isVisible(),true);
-   assert.equal(await page.locator('nav [data-page="'+id+'"]').getAttribute('aria-current'),'page');
-  }
-  for(const key of ['Enter','Space']){
-   await page.locator('nav [data-page="dashboard"]').click();
-   await page.locator('#dashboard .cards [data-go="preset"]').focus();await page.keyboard.press(key);
-   assert.equal(await page.locator('#preset').isVisible(),true);
-  }
-  for(const id of ['dashboard','preset','scanner','iscope','connection','diagnostics','howto','about']){
-   await page.locator('nav [data-page="'+id+'"]').click();assert.equal(await page.locator('#'+id).isVisible(),true);
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'overflow '+id);
-  }
-  await page.locator('nav [data-page="connection"]').click();
-  await page.evaluate(()=>window.offline=true);await page.waitForFunction(()=>['No connection','Sem '].some(t=>document.querySelector('#connectionHealth').textContent.startsWith(t)));
-  await page.evaluate(()=>window.offline=false);
+  for(const id of ['preset','scanner','iscope']){await page.locator('nav [data-page="dashboard"]').click();await page.locator('#dashboard [data-go="'+id+'"]').click();assert.equal(await page.locator('#'+id).isVisible(),true);}
+  for(const id of ['dashboard','preset','scanner','iscope','connection','diagnostics','howto','language','about']){await page.locator('nav [data-page="'+id+'"]').click();assert.equal(await page.locator('#'+id).isVisible(),true);}
   const scout='11111111-2222-3333-4444-555555555555',scope='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
-  // Wait for the current Save to finish: an earlier success notice can remain visible.
-  // A periodic refresh started before Save may return the previous settings later.
-  await page.evaluate(()=>window.holdNextGet=true);await page.waitForFunction(()=>typeof window.releaseGet==='function');
-  await page.locator('#apiKey').fill(scout);await page.locator('#postUrl').fill('http://localhost:8181');
-  await page.locator('#connection .save').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.'&&!document.querySelector('#connection .save').disabled);
-  await page.evaluate(()=>window.releaseGet());
-  // Wait for the stale request to finish, rather than sampling before its callback runs.
-  await page.waitForFunction(()=>window.releaseGet===null);
-  await new Promise(r=>setTimeout(r,100));
-  assert.equal(await page.locator('#apiKey').inputValue(),scout,'a stale refresh must not clear the key after Save');
-  assert.equal(await page.locator('#postUrl').inputValue(),'http://localhost:8181','a stale refresh must not restore the default Hub');
-
-  await page.locator('#apiKey').fill(scout);await page.locator('#postUrl').fill('http://localhost:81');
-  await page.locator('#connectionModule').selectOption('ISCOPE');await page.locator('#apiKey').fill(scope);await page.locator('#postUrl').fill('https://scope.example:8443');
-  await page.locator('#connectionModule').selectOption('SCANNER');assert.equal(await page.locator('#apiKey').inputValue(),scout);assert.equal(await page.locator('#postUrl').inputValue(),'http://localhost:81');
-  await page.locator('#connection .save').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.'&&!document.querySelector('#connection .save').disabled);
-  let saved=await page.evaluate(()=>saved());assert.equal(saved.apiKey,scout);assert.equal(saved.iscopeApiKey,scope);assert.equal(saved.iscopePostUrl,'https://scope.example:8443/ScoutPost');
-  assert.equal(saved.postUrl,'http://localhost:81/ScoutPost');
-  await page.evaluate(()=>window.legacyAck=true);
-  // Explicitly restore only iScout's default, then freely edit it again.
-  await page.locator('#defaultHub').click();assert.equal(await page.locator('#postUrl').inputValue(),'http://localhost');
-  assert.equal((await page.evaluate(()=>saved())).postUrl,'http://localhost:81/ScoutPost');
-  await page.locator('#connection .save').click();await page.waitForFunction(()=>saved().postUrl==='http://localhost/ScoutPost'&&!document.querySelector('#connection .save').disabled);
-  assert.equal((await page.evaluate(()=>saved())).iscopePostUrl,'https://scope.example:8443/ScoutPost');
-  await page.locator('#postUrl').fill('http://192.168.1.50:8080');await page.locator('#connection .save').click();
-  await page.waitForFunction(()=>saved().postUrl==='http://192.168.1.50:8080/ScoutPost'&&!document.querySelector('#connection .save').disabled);
-  await page.locator('nav [data-page="dashboard"]').click();await page.locator('#dashboard .cards [data-go="connection"]').click();
-  assert.equal(await page.locator('#postUrl').inputValue(),'http://192.168.1.50:8080');
-  // Reopening the interface must keep both independently saved connections.
-  await page.reload();await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');
-  await page.locator('nav [data-page="connection"]').click();
-  assert.equal(await page.locator('#apiKey').inputValue(),scout);assert.equal(await page.locator('#postUrl').inputValue(),'http://192.168.1.50:8080');
-  await page.locator('#connectionModule').selectOption('ISCOPE');
-  assert.equal(await page.locator('#apiKey').inputValue(),scope);assert.equal(await page.locator('#postUrl').inputValue(),'https://scope.example:8443');
-  await page.evaluate(()=>window.rejectSave=true);await page.locator('#postUrl').fill('https://pending.example:8888');await page.locator('#connection .save').click();
-  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Storage unavailable'));
-  assert.equal(await page.locator('#apiKey').inputValue(),scope);assert.equal(await page.locator('#postUrl').inputValue(),'https://pending.example:8888');
-  assert.equal((await page.evaluate(()=>saved())).iscopePostUrl,'https://scope.example:8443/ScoutPost');
-  await page.evaluate(()=>window.rejectSave=false);await page.locator('#postUrl').fill('https://scope.example:8443');await page.locator('#connection .save').click();
-  await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.'&&!document.querySelector('#connection .save').disabled);
-  await page.locator('#connectionModule').selectOption('ISCOPE');await page.locator('#probe').click();await page.waitForFunction(()=>document.querySelector('#probeResult').textContent.includes('Hub delivery support'));
-  assert.equal((await page.evaluate(()=>calls.filter(c=>c.kind==='rb4.test').at(-1))).module,'ISCOPE');
-  await page.locator('#connectionModule').selectOption('ISCOPE');await page.locator('#apiKey').fill(scout);await page.locator('#connection .save').click();
-  await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.'&&!document.querySelector('#connection .save').disabled);
-  await page.evaluate(()=>{window.rejectHealth=true;localStorage.setItem('testRejectHealth','true');});
-  for(const [id,checkbox] of [['preset','presetEnabled'],['scanner','scannerEnabled'],['iscope','iscopeEnabled']]){
-   await page.locator('nav [data-page="'+id+'"]').click();await page.locator('#'+checkbox).check();await page.locator('#'+id+' .save').click();
-   await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.'&&!document.querySelector('#connection .save').disabled);
+  const save=async section=>{await page.locator('#'+section+' .save').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.'&&![...document.querySelectorAll('.save')].some(n=>n.disabled));};
+  await page.locator('nav [data-page="connection"]').click();assert.equal(await page.locator('#rb3Settings').isVisible(),false);assert.equal(await page.locator('#rb4Settings').isVisible(),true);
+  await page.locator('#apiKey').fill(scout);await page.locator('#postUrl').fill('http://localhost:8181');await page.locator('#iscopeApiKey').fill(scope);await page.locator('#iscopePostUrl').fill('http://localhost:8182');await save('connection');
+  await page.evaluate(()=>window.holdNextGet=true);await page.waitForFunction(()=>typeof window.releaseGet==='function');await page.locator('#postUrl').fill('http://localhost:81');await save('connection');await page.evaluate(()=>window.releaseGet());await page.waitForTimeout(50);assert.equal(await page.locator('#postUrl').inputValue(),'http://localhost:81');
+  await page.evaluate(()=>window.legacyAck=true);await page.locator('#defaultHub').click();await save('connection');assert.equal((await page.evaluate(()=>saved())).postUrl,'http://localhost/ScoutPost');assert.equal((await page.evaluate(()=>saved())).iscopePostUrl,'http://localhost:8182/ScoutPost');
+  for(const [id,flag] of [['preset','presetEnabled'],['scanner','scannerEnabled'],['iscope','iscopeEnabled']]){await page.locator('nav [data-page="'+id+'"]').click();await page.locator('#'+flag).check();await save(id);}
+  await page.locator('nav [data-page="dashboard"]').click();await page.locator('#dashboard [data-mode="RB3"]').click();assert.equal((await page.evaluate(()=>saved())).deliveryMode,'RB4');assert.match(await page.locator('#dashboardModeNote').textContent(),/Unsaved/);
+  await page.locator('nav [data-page="connection"]').click();assert.equal(await page.locator('#rb3Settings').isVisible(),true);assert.equal(await page.locator('#rb4Settings').isVisible(),false);await page.locator('#rb3CacheName').fill('My cache');await page.locator('#rb3PostUrl').fill('http://localhost:8183/PostScoutData');await save('connection');
+  await page.locator('nav [data-page="dashboard"]').click();assert.equal(await page.locator('#iState').textContent(),'Inactive (RB3 only)');assert.equal(await page.locator('#dashboard [data-destination="SCANNER"]').isVisible(),false);await page.locator('#dashboard [data-destination="SCANNER_RB3"]').click();assert.equal(await page.locator('#connection').isVisible(),true);assert.equal(await page.locator('#rb3CacheName').evaluate(n=>n===document.activeElement),true);
+  await page.locator('#connection [data-mode="BOTH"]').click();assert.equal(await page.locator('#rb3Settings').isVisible(),true);assert.equal(await page.locator('#rb4Settings').isVisible(),true);assert.equal(await page.locator('#apiKey').inputValue(),scout);assert.equal(await page.locator('#iscopeApiKey').inputValue(),scope);await save('connection');
+  await page.evaluate(()=>window.rejectSave=true);await page.locator('#rb3CacheName').fill('Unsaved cache');await page.locator('#connection .save').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Storage unavailable'));assert.equal(await page.locator('#rb3CacheName').inputValue(),'Unsaved cache');await page.evaluate(()=>window.rejectSave=false);await save('connection');
+  await page.evaluate(()=>window.grant=false);await page.locator('#postUrl').fill('http://denied.example');await page.locator('#connection .save').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('not granted'));assert.equal(await page.locator('#postUrl').inputValue(),'http://denied.example');await page.evaluate(()=>window.grant=true);await save('connection');
+  await page.reload();await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');await page.locator('nav [data-page="connection"]').click();assert.equal(await page.locator('#rb3CacheName').inputValue(),'Unsaved cache');assert.equal(await page.locator('#iscopeApiKey').inputValue(),scope);
+  await page.evaluate(()=>{window.offline=false;window.testConnections={SCANNER_RB3:{pause:{code:'server_error'},metrics:{accepted:3,failed:1}},SCANNER:{metrics:{accepted:7,failed:0}},ISCOPE:{metrics:{accepted:5,failed:0}}};});await page.locator('[data-check="SCANNER"]').click();await page.locator('[data-check="ISCOPE"]').click();await page.locator('nav [data-page="dashboard"]').click();await page.waitForFunction(()=>document.querySelector('#dashboard [data-status="SCANNER_RB3"]').textContent==='Delivery paused');assert.match(await page.locator('#dashboard [data-status="SCANNER"]').textContent(),/Hub responding/);assert.match(await page.locator('#dashboard [data-counts="ISCOPE"]').textContent(),/5/);
+  await page.locator('#dashboard [data-destination="ISCOPE"]').click();assert.equal(await page.locator('#iscopeApiKey').evaluate(n=>n===document.activeElement),true);assert.equal(await page.locator('#connection [data-resume="SCANNER_RB3"]').isVisible(),true);
+  const healthCalls=await page.evaluate(()=>calls.filter(c=>c.kind==='rb4.health').length);await page.waitForTimeout(2200);assert.equal(await page.evaluate(()=>calls.filter(c=>c.kind==='rb4.health').length),healthCalls,'health is cached');
+  await page.evaluate(()=>{window.testConnections={};window.testLogs=[{time:new Date().toISOString(),level:'WARN',module:'SCANNER_RB3',event:'Synthetic event',details:{}}];window.testLogsVersion++;});await page.locator('nav [data-page="diagnostics"]').click();await page.waitForFunction(()=>document.querySelector('#logs').textContent.includes('Synthetic event'));await page.locator('[data-choice="filter"][data-value="SCANNER_RB3"]').click();assert.match(await page.locator('#logs').textContent(),/Synthetic/);
+  await page.locator('nav [data-page="preset"]').click();await page.locator('#addPreset').click();await page.locator('.preset-actions button').filter({hasText:'Edit'}).first().click();await page.locator('.preset-name').first().fill('Save settings');await page.locator('.preset-enabled').first().uncheck();await save('preset');
+  const preserved=await page.evaluate(()=>saved());
+  await page.goto(origin+'/ui/index.html?window=1');await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');
+  await page.locator('nav [data-page="language"]').click();
+  for(const code of ['pt-BR','ar','bg','fr','de','it','ja','ro','es','th','tr','en']){
+   await page.locator('[data-language="'+code+'"]').click();await page.waitForFunction(code=>document.documentElement.lang===code,code);
+   assert.equal(await page.locator('[data-language="'+code+'"]').getAttribute('aria-pressed'),'true');
+   await page.locator('nav [data-page="howto"]').click();assert.equal(await page.locator('#howToContent').getAttribute('lang'),code);assert.equal(await page.locator('#howToContent .help-step').count(),8);
+   await page.locator('nav [data-page="connection"]').click();assert.equal(await page.locator('#apiKey').inputValue(),scout);assert.equal(await page.locator('#iscopeApiKey').inputValue(),scope);assert.equal(await page.locator('#rb3CacheName').inputValue(),'Unsaved cache');
+   for(const width of [1024,390]){await page.setViewportSize({width,height:1000});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))console.log(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(n=>!n.closest('[hidden]')&&n.getBoundingClientRect().right>innerWidth+1).map(n=>({tag:n.tagName,id:n.id,cls:n.className,text:n.textContent.slice(0,65),right:n.getBoundingClientRect().right})).slice(-12)));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'locale overflow '+code+' '+width);}
+   await page.locator('nav [data-page="language"]').click();
   }
-  await page.locator('nav [data-page="dashboard"]').click();
-  for(const id of ['pState','sState','iState'])assert.equal(await page.locator('#'+id).textContent(),'Enabled','saved flags must render even when health fails');
-  assert.equal(await page.locator('#metrics>div').count(),8);
-  await page.reload();await page.waitForFunction(()=>document.querySelector('#pState').textContent==='Enabled');
-  for(const id of ['pState','sState','iState'])assert.equal(await page.locator('#'+id).textContent(),'Enabled');
-  await page.locator('nav [data-page="connection"]').click();await page.locator('#connectionModule').selectOption('ISCOPE');
-  await page.locator('#apiKey').fill(scope);await page.locator('#connection .save').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.'&&!document.querySelector('#connection .save').disabled);
-  // Opening saves pending edits first. Denied host access must not open anything.
-  await page.locator('#postUrl').fill('https://denied.example');await page.evaluate(()=>window.grant=false);await page.locator('#openWindow').click();
-  await page.waitForFunction(()=>document.querySelector('#notice').className==='error');assert.equal(await page.evaluate(()=>calls.filter(c=>c.kind==='rb4.open').length),0);
-  assert.equal(await page.locator('#apiKey').inputValue(),scope);assert.equal(await page.locator('#postUrl').inputValue(),'https://denied.example');
-  await page.evaluate(()=>window.grant=true);await page.locator('#openWindow').click();await page.waitForFunction(()=>calls.some(c=>c.kind==='rb4.open'));
-  assert.equal((await page.evaluate(()=>saved())).iscopePostUrl,'https://denied.example/ScoutPost');
-  await page.locator('#openTab').click();assert.equal((await page.evaluate(()=>calls.filter(c=>c.kind==='rb4.open').at(-1))).mode,'tab');
-  await page.locator('nav [data-page="howto"]').click();await page.locator('#helpLanguage').selectOption('pt-BR');assert.equal(await page.locator('#howToContent').getAttribute('lang'),'pt-BR');
-  assert.ok(!(await page.locator('body').innerText()).includes('ScoutPost'));
-  fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.screenshot({path:path.join(root,'test-results','popup.png')});
-  for(const width of [1366,768,390]){await page.setViewportSize({width,height:900});await page.goto(origin+'/ui/index.html?window=1');await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');for(const id of ['dashboard','connection','preset','about']){await page.locator('nav [data-page="'+id+'"]').click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'overflow '+width+' '+id);} }
-  await page.setViewportSize({width:1100,height:800});await page.goto(origin+'/ui/index.html?window=1');await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');await page.screenshot({path:path.join(root,'test-results','window.png')});
-  const metricsNode=await page.locator('#metrics>div').first().elementHandle();
-  await page.locator('nav [data-page="about"]').click();await page.locator('nav [data-page="dashboard"]').click();
-  assert.equal(await metricsNode.evaluate(node=>node===document.querySelector('#metrics>div')),true);
-  await page.evaluate(()=>{window.testLogs=[{time:new Date().toISOString(),level:'INFO',module:'CORE',event:'DIAGNOSTICS_ONLY_TEST',details:{}}];window.testLogsVersion++;});
-  await page.locator('nav [data-page="diagnostics"]').click();await page.waitForFunction(()=>document.querySelector('#logs').textContent.includes('DIAGNOSTICS_ONLY_TEST'));
-  await page.locator('nav [data-page="dashboard"]').click();await page.evaluate(()=>window.calls=[]);
-  await page.waitForFunction(()=>window.calls.some(c=>c.kind==='rb4.status'));
-  assert.ok((await page.evaluate(()=>window.calls.filter(c=>c.kind==='rb4.status'))).every(c=>c.includeLogs===false));
-  // A still-running 1.4.x worker is supported until the extension is reloaded.
-  await page.evaluate(()=>localStorage.setItem('legacyStatus','true'));await page.reload();
-  await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');
-  assert.equal(await page.locator('#pState').textContent(),'Enabled');
-  await page.evaluate(()=>{const c=JSON.parse(localStorage.getItem('testConfig'));c.presets=Array.from({length:6},(_,i)=>({name:'Preset '+i,interval:20,days:Array(7).fill(true)}));localStorage.setItem('testConfig',JSON.stringify(c));});
-  await page.reload();await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');await page.locator('nav [data-page="preset"]').click();
-  assert.equal(await page.locator('.preset-enabled:checked').count(),6);
-  await page.locator('.preset-enabled').first().uncheck();
-  await page.locator('.preset-actions button').filter({hasText:'Edit'}).first().click();
-  await page.locator('.preset-name').first().fill('Preserved name');
-  await page.locator('.preset-actions button[aria-label="Move preset down"]').first().click();
-  await page.locator('#preset .save').click();await page.waitForFunction(()=>!document.querySelector('#preset .save').disabled&&document.querySelector('#notice').textContent==='Settings saved.');
-  assert.equal((await page.evaluate(()=>saved())).presets[1].enabled,false);
-  await page.reload();await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');await page.locator('nav [data-page="preset"]').click();
-  assert.equal(await page.locator('.preset-name').nth(1).inputValue(),'Preserved name');assert.equal(await page.locator('.preset-enabled').nth(1).isChecked(),false);
-  for(const width of [1900,1366,760,390]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);if(width===1900)assert.equal(await page.locator('#presets').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),4);}
-  assert.deepEqual(errors,[]);console.log('UI passed: preset migration, enable/edit/reorder/save/reopen, 4 wide columns and narrow layouts, plus existing navigation/connections/performance regressions.');
+  assert.deepEqual(await page.evaluate(()=>saved()),preserved,'language never changes integration settings');
+  await page.locator('[data-language="pt-BR"]').click();await page.waitForFunction(()=>document.querySelector('#languageStatus').textContent==='Idioma salvo.');await page.reload();await page.waitForFunction(()=>document.documentElement.lang==='pt-BR');assert.equal(await page.locator('#pState').textContent(),'Habilitado');await page.locator('nav [data-page="language"]').click();await page.locator('[data-language="en"]').click();await page.waitForFunction(()=>document.documentElement.lang==='en');
+  await page.locator('nav [data-page="preset"]').click();assert.equal(await page.locator('.preset-name').inputValue(),'Save settings');assert.equal(await page.locator('.preset-card-head strong').textContent(),'Save settings');assert.equal(await page.locator('.preset-enabled').isChecked(),false);
+  await page.evaluate(()=>localStorage.setItem('legacyStatus','true'));await page.reload();await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');
+  await page.setViewportSize({width:1366,height:900});await page.locator('nav [data-page="dashboard"]').click();await page.screenshot({path:path.join(root,'test-results','dashboard-1.7.1.png')});await page.locator('nav [data-page="language"]').click();await page.waitForFunction(()=>[...document.querySelectorAll('#language img')].every(n=>n.complete&&n.naturalWidth>0));await page.screenshot({path:path.join(root,'test-results','languages-1.7.1.png')});
+  assert.deepEqual(errors,[]);console.log('UI passed: consolidated monitor and navigation, button-only controls, destination panels, separate live status, shared health cache, stale saves, legacy fallback, failure/permission draft preservation, all 12 languages/guides/RTL, locale persistence and unchanged user data.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

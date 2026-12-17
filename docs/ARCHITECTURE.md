@@ -137,3 +137,13 @@ Install-Update.ps1 supports native Windows PowerShell 5.1 and PowerShell 7. JSON
 ## Performance build 1.5.0
 
 The revisioned rb4.status protocol omits unchanged configuration/logs; rb4.get remains compatible for exports/old clients. Logs are requested only in Diagnostics. Noncritical diagnostics and successful transport metadata share a two-second session batch; critical save/pause/resume/clear barriers flush in order. Preset queue/owner storage remains immediate. Separate capture-enable flags stop page forwarding on a delivery pause while configured enable flags and preset control remain unchanged. iScope clone readers are cancelled, and generation checks reject stale Fetch/XHR work after resume. See PERFORMANCE.md for behavior, measurements and durability limits.
+
+
+## Opt-in RB3 transport (1.7.0)
+
+The SCANNER capture fans out to independent SCANNER (RB4) and SCANNER_RB3 delivery queues according to deliveryMode. ISCOPE is active only for RB4/BOTH. Legacy configurations default to RB4. RB3 uses rb3PostUrl/rb3CacheName and a separate payload/confirmation adapter; reference details are in RELEASE-1.7.0.md. The page hooks and preset planner are unchanged. Availability probes, session tags, pauses and queue revisions are separate per destination; cache name participates in the RB3 revision. Diagnostic snapshots contain only fixed event messages, counters and status, not keys or cache names.
+
+
+## UI monitoring and language (1.7.1)
+
+Dashboard and connection panels share destination-status.js and cached read-only health. Configured, enabled, reachable and HTTP-accepted states remain distinct. Destination buttons stage edits until Save succeeds. UI locale is stored independently as rb4UiLanguage; i18n.js translates presentation nodes only, never form values or payloads. English is canonical and has no translation observer; other languages observe only changed nodes. Manuals and flag assets are bundled offline. All user choices use buttons.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.1 — 2026-12-17
+
+- Consolidate Dashboard connection/module monitoring and direct configuration navigation. Replace dropdowns with buttons, show only selected destination settings, and provide scoped concise live status.
+- Add twelve offline interface/guide languages with English default, saved independent preference, Arabic RTL and locally bundled MIT flag-icons. Preserve user-entered values and technical contracts. See docs/RELEASE-1.7.1.md.
+
+
+## 1.7.0 — incorporated into 1.7.1 (not separately published)
+
+- Add opt-in RB3/RB4/both iScout delivery, verified RB3 CacheName payload and HTTP acceptance, isolated queues/availability/status and safe RB4-only migration. iScope remains RB4-only. See docs/RELEASE-1.7.0.md.
+
+
 ## 1.6.0 — 2026-12-17
 
 - Responsive preset cards with individual enable flags, inline editing and order controls. Preserve legacy presets and connections on migration. See docs/RELEASE-1.6.0.md.

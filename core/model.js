@@ -1,5 +1,7 @@
 /** Shared pure functions. No browser APIs, so the core can be unit tested. */
 export const ENDPOINT = 'http://localhost/ScoutPost';
+export const RB3_ENDPOINT = 'http://localhost/PostScoutData';
+export function normalizeRb3Endpoint(value){const u=new URL(normalizeEndpoint(value||RB3_ENDPOINT));u.pathname='/PostScoutData';return u.href;}
 export const LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG', 'TRACE'];
 export const MAX_CHARS = 2_000_000;
 const SCANNER_HOSTS = ['iscout.club', 'i5c0ut.club'];
@@ -34,6 +36,11 @@ export function getHubAddress(value){return new URL(normalizeEndpoint(value)).or
 export function getHubPermissionOrigin(value){const u=new URL(normalizeEndpoint(value));return u.protocol+'//'+u.hostname+'/*';}
 export function normalizeConfig(value = {}) {
   const v = {...DEFAULTS, ...value};
+  const deliveryMode=value.deliveryMode??'RB4';
+  if(!['RB3','RB4','BOTH'].includes(deliveryMode))throw new Error('Choose RB3, RB4 or both.');
+  const rb3CacheName=String(value.rb3CacheName??'Default Cache').trim();
+  if(!rb3CacheName||rb3CacheName.length>256)throw new Error('RB3: enter a cache name up to 256 characters.');
+  const rb3PostUrl=normalizeRb3Endpoint(value.rb3PostUrl);
   const inputKey = String(v.apiKey || '').trim();
   const apiKey = normalizeApiKey(inputKey)??inputKey;
   if (apiKey.length > 1024) throw new Error('API key is too long.');
@@ -43,7 +50,7 @@ export function normalizeConfig(value = {}) {
   const iscopeApiKey=normalizeApiKey(scopeInput)??scopeInput;
   if(iscopeApiKey.length>1024)throw new Error('API key is too long.');
   for(const [enabled,key,label] of [[v.scannerEnabled,apiKey,'iScout'],[v.iscopeEnabled,iscopeApiKey,'iScope']]){
-    if(enabled&&!normalizeApiKey(key))throw new Error(label+': use a valid, non-zero RB4 API GUID linked to the destination cache.');
+    if(deliveryMode!=='RB3'&&enabled&&!normalizeApiKey(key))throw new Error(label+': use a valid, non-zero RB4 API GUID linked to the destination cache.');
   }
   const iscopePostUrl=normalizeEndpoint(value.iscopePostUrl ?? v.postUrl);
   const presets = Array.isArray(v.presets) ? v.presets.map(p => {
@@ -54,10 +61,18 @@ export function normalizeConfig(value = {}) {
   }) : [];
   if (presets.length > 100) throw new Error('Maximum 100 presets.');
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.resetTime)) throw new Error('Invalid reset time.');
-  return {presetEnabled: !!v.presetEnabled, scannerEnabled: !!v.scannerEnabled, iscopeEnabled: !!v.iscopeEnabled, apiKey, postUrl: normalizeEndpoint(v.postUrl), iscopeApiKey, iscopePostUrl, debug: !!v.debug, logLevel: LEVELS.includes(v.logLevel) ? v.logLevel : 'DEBUG', resetTime:v.resetTime, presets};
+  return {deliveryMode,rb3CacheName,rb3PostUrl,presetEnabled: !!v.presetEnabled, scannerEnabled: !!v.scannerEnabled, iscopeEnabled: !!v.iscopeEnabled, apiKey, postUrl: normalizeEndpoint(v.postUrl), iscopeApiKey, iscopePostUrl, debug: !!v.debug, logLevel: LEVELS.includes(v.logLevel) ? v.logLevel : 'DEBUG', resetTime:v.resetTime, presets};
 }
 export function connectionFor(config,module){
-  return module==='ISCOPE'?{apiKey:config.iscopeApiKey,postUrl:config.iscopePostUrl,enabled:config.iscopeEnabled}:{apiKey:config.apiKey,postUrl:config.postUrl,enabled:config.scannerEnabled};
+  if(module==='SCANNER_RB3')return {apiKey:'',cacheName:config.rb3CacheName??'Default Cache',postUrl:config.rb3PostUrl??RB3_ENDPOINT,enabled:!!config.scannerEnabled&&['RB3','BOTH'].includes(config.deliveryMode)};
+  const active=config.deliveryMode!=='RB3';
+  return module==='ISCOPE'?{apiKey:config.iscopeApiKey,postUrl:config.iscopePostUrl,enabled:active&&config.iscopeEnabled}:{apiKey:config.apiKey,postUrl:config.postUrl,enabled:active&&config.scannerEnabled};
+}
+/** RB3 scanner contract verified against Ragebot Monster Scanner 1.5 sockets.js. */
+export function makeRb3Payload(text,cacheName){
+ if(typeof text!=='string'||text.length>MAX_CHARS)throw new Error('Invalid or oversized packet.');
+ if(typeof cacheName!=='string'||!cacheName.trim()||cacheName.length>256)throw new Error('Invalid RB3 cache name.');
+ return {Data:encodeUtf8(text),CacheName:cacheName.trim(),Type:1,Version:2};
 }
 export function moduleForUrl(value) {
   try { const u = new URL(value); const h = u.hostname;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RB4 Integration Suite (Third-party)",
-  "version": "1.6.0",
+  "version": "1.7.1",
   "description": "Third-party RB4 integration by Steering: scanner, presets, iScope and connection diagnostics.",
   "minimum_chrome_version": "120",
   "permissions": [

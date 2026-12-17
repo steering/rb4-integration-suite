@@ -1,10 +1,14 @@
-# RB4 Integration Suite — 1.6.0
+# RB4 Integration Suite — 1.7.1
 
 **Criada e mantida por Steering · Código GPL-3.0-only**
 
 Rotação de presets, captura do iScout/iScope e diagnósticos em uma extensão Chrome. Software de terceiros: **Rage Systems Limited não presta suporte para a Suite**. Utilize os [Issues do projeto](https://github.com/steering/rb4-integration-suite/issues).
 
-[English](README.md) · [Notas da versão](docs/RELEASE-1.6.0.md) · [Arquitetura](docs/ARQUITETURA.md) · [Validação](docs/VALIDATION.md) · [Créditos](THIRD_PARTY_NOTICES.md)
+[English](README.md) · [Notas da versão](docs/RELEASE-1.7.1.md) · [Arquitetura](docs/ARQUITETURA.md) · [Validação](docs/VALIDATION.md) · [Créditos](THIRD_PARTY_NOTICES.md)
+
+## Monitor, destinos e idiomas na 1.7.1
+
+Dashboard consolidado, atalhos para configurações, escolhas por botões, envio RB3/RB4 independente e interface/manual em doze idiomas, com inglês padrão e pt-BR. Instalações existentes continuam em RB4. RB3 suporta iScout; iScope permanece exclusivo do RB4. Veja [configuração e limites](docs/RELEASE-1.7.1.md).
 
 ## Cartões de presets na 1.6.0
 
@@ -12,7 +16,7 @@ Cartões compactos em colunas, habilitação individual, edição e controles de
 
 ## Melhorias de desempenho na 1.5.0
 
-Status menor a cada dois segundos, logs sob demanda, gravações de sessão não críticas agrupadas e suspensão da captura durante pausa. Configurações, pausas e estado do Switch continuam com gravação imediata. Recarregue a extensão e as abas dos sites. Consulte [medições e limites](docs/PERFORMANCE.md) e [notas 1.5.0](docs/RELEASE-1.6.0.md).
+Status menor a cada dois segundos, logs sob demanda, gravações de sessão não críticas agrupadas e suspensão da captura durante pausa. Configurações, pausas e estado do Switch continuam com gravação imediata. Recarregue a extensão e as abas dos sites. Consulte [medições e limites](docs/PERFORMANCE.md) e [notas 1.5.0](docs/RELEASE-1.5.0.md).
 
 ## Recursos de integração mantidos da 1.4.2
 
@@ -29,7 +33,7 @@ Status menor a cada dois segundos, logs sob demanda, gravações de sessão não
 
 Use Chrome 120+ ou navegador Chromium compatível, RB4/HTTP Hub acessível pelo navegador, API Key atual vinculada ao cache desejado e abas iScout/iScope recebendo dados. Node só é necessário para desenvolvimento.
 
-Baixe o [ZIP 1.6.0](https://github.com/steering/rb4-integration-suite/releases/tag/v1.6.0), extraia em pasta permanente e abra chrome://extensions. Ative Modo do desenvolvedor, escolha **Carregar sem compactação** e selecione a pasta com manifest.json. Abra o popup e o **How To**, disponível em inglês e português.
+Baixe o [ZIP 1.7.1](https://github.com/steering/rb4-integration-suite/releases/tag/v1.7.1), extraia em pasta permanente e abra chrome://extensions. Ative Modo do desenvolvedor, escolha **Carregar sem compactação** e selecione a pasta com manifest.json. Abra o popup e o **How To**, disponível em inglês e português.
 
 ## Atualizar mantendo as configurações
 

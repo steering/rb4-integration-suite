@@ -51,11 +51,7 @@ async function checkCaptureControl(context,page){
    await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');
    await page.locator('nav [data-page="connection"]').click();
    const key='11111111-2222-3333-4444-555555555555';
-   for(const [module,address] of [['SCANNER','http://localhost:8181'],['ISCOPE','http://127.0.0.1:8182']]){
-    await page.locator('#connectionModule').selectOption(module);await page.locator('#apiKey').fill(key);await page.locator('#postUrl').fill(address);await page.locator('#connection .save').click();
-    await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.');
-    assert.equal(await page.locator('#apiKey').inputValue(),key);assert.equal(await page.locator('#postUrl').inputValue(),address);
-   }
+   await page.locator('#apiKey').fill(key);await page.locator('#postUrl').fill('http://localhost:8181');await page.locator('#iscopeApiKey').fill(key);await page.locator('#iscopePostUrl').fill('http://127.0.0.1:8182');await page.locator('#connection .save').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.'&&!document.querySelector('#connection .save').disabled);
    for(const [id,flag] of [['preset','presetEnabled'],['scanner','scannerEnabled'],['iscope','iscopeEnabled']]){
     await page.locator('nav [data-page="'+id+'"]').click();await page.locator('#'+flag).check();await page.locator('#'+id+' .save').click();
     await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.');
@@ -68,14 +64,21 @@ async function checkCaptureControl(context,page){
     await page.locator('nav [data-page="preset"]').click();assert.equal(await page.locator('.preset-enabled').isChecked(),true);await page.locator('.preset-enabled').uncheck();await page.locator('#preset .save').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.');
     assert.equal(await page.evaluate(async()=>(await chrome.storage.local.get('rb4Config')).rb4Config.presets[0].enabled),false);
     await checkCaptureControl(context,page);
+    await require('./dual-destination-ui.cjs')(context,page);
    }
    await context.close();context=await chromium.launchPersistentContext(profile,options);
    page=await context.newPage();await page.goto('chrome-extension://'+id+'/ui/index.html?window=1');await page.waitForFunction(()=>document.querySelector('#pState').textContent==='Enabled');
    for(const id of ['pState','sState','iState'])assert.equal(await page.locator('#'+id).textContent(),'Enabled');
    await page.locator('nav [data-page="connection"]').click();assert.equal(await page.locator('#postUrl').inputValue(),'http://localhost:8181');assert.equal(await page.locator('#apiKey').inputValue(),key);
-   await page.locator('#connectionModule').selectOption('ISCOPE');assert.equal(await page.locator('#postUrl').inputValue(),'http://127.0.0.1:8182');assert.equal(await page.locator('#apiKey').inputValue(),key);
+   assert.equal(await page.locator('#iscopePostUrl').inputValue(),'http://127.0.0.1:8182');assert.equal(await page.locator('#iscopeApiKey').inputValue(),key);
    if(!legacy){await page.locator('nav [data-page="preset"]').click();assert.equal(await page.locator('.preset-enabled').isChecked(),false);assert.equal(await page.locator('.preset-name').inputValue(),'Legacy saved preset');}
-   console.log('Real extension passed: '+(legacy?'legacy ok-only acknowledgment / no health RPC':'current worker with migrated preset disable persistence')+'; both connections, same key, enabled cards and browser-restart persistence.');
+   if(!legacy){
+    const beforeLocale=await page.evaluate(async()=>(await chrome.storage.local.get('rb4Config')).rb4Config);
+    await page.locator('nav [data-page="language"]').click();await page.locator('[data-language="pt-BR"]').click();await page.waitForFunction(()=>document.documentElement.lang==='pt-BR');
+    await context.close();context=await chromium.launchPersistentContext(profile,options);page=await context.newPage();await page.goto('chrome-extension://'+id+'/ui/index.html?window=1');await page.waitForFunction(()=>document.documentElement.lang==='pt-BR'&&document.querySelector('#pState').textContent==='Habilitado');
+    assert.deepEqual(await page.evaluate(async()=>(await chrome.storage.local.get('rb4Config')).rb4Config),beforeLocale);await page.locator('nav [data-page="language"]').click();await page.locator('[data-language="en"]').click();await page.waitForFunction(()=>document.documentElement.lang==='en');
+   }
+   console.log('Real extension passed: '+(legacy?'legacy ok-only acknowledgment / no health RPC':'current worker with migrated preset and separate language preference persistence')+'; both connections, same key, enabled cards and browser-restart persistence.');
   }finally{await context?.close();}
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
