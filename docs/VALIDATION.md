@@ -1,3 +1,9 @@
+# Validation — 1.6.0
+
+89 automated tests pass, including legacy preset migration, individual enable flags, selected days and scheduling order. Browser UI checks cover six migrated cards, disable/edit/reorder/save/reopen, four columns at 1900px and narrow layouts. Actual unpacked Edge checks verify legacy preset migration and disabled state across browser restart, alongside independent connections and scoped capture pause/resume. Automated checks use synthetic fixtures. Steering authorized publication after local acceptance on 2026-12-17; this does not measure import into every live RB4 cache.
+
+The published 1.5.0 evidence follows as historical baseline.
+
 # Validation — 1.5.0
 
 86 unit/integration tests pass, including the 75 baseline tests and new batching, revisioned status/log, bridge pause and stale Fetch/XHR tests. Current package checks cover 18 resources, 49 UI IDs and 37 JavaScript/CommonJS files. The 1.4.2 validation below remains historical baseline evidence.

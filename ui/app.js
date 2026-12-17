@@ -1,3 +1,4 @@
+import {appendPreset} from './preset-editor.js';
 import {createStateClient} from './state-client.js';
 /** Popup and detached diagnostics window share the same interface and RPC layer. */
 import {saveAndConfirm} from './save-settings.js';
@@ -26,11 +27,9 @@ const healthCache=new Map();
 function notice(message,error=false){$('notice').textContent=message;$('notice').className=error?'error':'';}
 function page(id){currentPage=id;document.querySelector('main').scrollTop=0;document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);document.querySelectorAll('nav button').forEach(b=>{const selected=b.dataset.page===id;b.classList.toggle('selected',selected);b.setAttribute('aria-current',selected?'page':'false');});if(id==='diagnostics')renderLogs();void refresh();}
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
-function addPreset(p={name:'',interval:20,days:Array(7).fill(true)}){
- const row=el('div',undefined,'preset-row');const name=el('input');name.className='preset-name';name.value=p.name;name.placeholder='Preset name';name.setAttribute('aria-label','Preset name');const nlabel=el('label','Preset name');nlabel.append(name);const interval=el('input');interval.type='number';interval.className='preset-interval';interval.min=1;interval.max=86400;interval.value=p.interval;const ilabel=el('label','Interval (seconds)');ilabel.append(interval);const d=el('div',undefined,'days');days.forEach((day,i)=>{const label=el('label');const c=el('input');c.type='checkbox';c.checked=!!p.days[i];label.append(c,document.createTextNode(day));d.append(label);});const remove=el('button','Remove preset');remove.addEventListener('click',()=>{row.remove();markDirty();});row.append(nlabel,ilabel,d,remove);$('presets').append(row);
-}
+function addPreset(p={name:'',interval:20,days:Array(7).fill(true),enabled:true}){appendPreset($('presets'),p,markDirty);}
 function loadConfig(c){healthCache.clear();formLoading(false);for(const k of ['presetEnabled','scannerEnabled','iscopeEnabled','debug'])$(k).checked=c[k];connectionDraft={apiKey:c.apiKey,postUrl:c.postUrl,iscopeApiKey:c.iscopeApiKey,iscopePostUrl:c.iscopePostUrl};for(const k of ['resetTime','logLevel'])$(k).value=c[k];drawConnection();$('presets').replaceChildren();c.presets.forEach(addPreset);dirty=false;}
-function readConfig(){keepConnection();const c={...connectionDraft};for(const k of ['presetEnabled','scannerEnabled','iscopeEnabled','debug'])c[k]=$(k).checked;for(const k of ['resetTime','logLevel'])c[k]=$(k).value;c.presets=Array.from($('presets').children).map(row=>({name:row.querySelector('.preset-name').value,interval:Number(row.querySelector('.preset-interval').value),days:[...row.querySelectorAll('.days input')].map(x=>x.checked)}));return c;}
+function readConfig(){keepConnection();const c={...connectionDraft};for(const k of ['presetEnabled','scannerEnabled','iscopeEnabled','debug'])c[k]=$(k).checked;for(const k of ['resetTime','logLevel'])c[k]=$(k).value;c.presets=Array.from($('presets').children).map(row=>({enabled:row.querySelector('.preset-enabled').checked,name:row.querySelector('.preset-name').value,interval:Number(row.querySelector('.preset-interval').value),days:[...row.querySelectorAll('.days input')].map(x=>x.checked)}));return c;}
 let metricRows=[],lastMetrics='';
 function renderMetrics(s){
  const m=s.metrics||{};const list=[['Captured',m.captured||0],['HTTP accepted',m.accepted||0],['Failed',m.failed||0],['Dropped*',m.dropped||0],['Preset switches',m.switches||0],['Mean accepted RTT',m.accepted?`${Math.round(m.httpMs/m.accepted)} ms`:'—'],['In flight',s.active||0],['Waiting',s.waiting||0]];

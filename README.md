@@ -2,15 +2,19 @@
 
 # RB4 Integration Suite
 
-**Version 1.5.0 · Created and maintained by Steering · GPL-3.0-only code**
+**Version 1.6.0 · Created and maintained by Steering · GPL-3.0-only code**
 
 Preset rotation, iScout forwarding, iScope monitoring and connection diagnostics in one Chrome extension. This is third-party software. **Rage Systems Limited does not handle support queries for the Suite.** Use [project Issues](https://github.com/steering/rb4-integration-suite/issues).
 
-[Português (Brasil)](README.pt-BR.md) · [Release notes](docs/RELEASE-1.5.0.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Credits](THIRD_PARTY_NOTICES.md)
+[Português (Brasil)](README.pt-BR.md) · [Release notes](docs/RELEASE-1.6.0.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Credits](THIRD_PARTY_NOTICES.md)
+
+## Preset cards in 1.6.0
+
+Compact responsive cards with individual enable flags, inline editing and order controls. Existing presets migrate as enabled, preserving names, intervals, days and order. Save settings to apply changes. Disabled presets retain their settings. See [release notes](docs/RELEASE-1.6.0.md).
 
 ## Performance improvements in 1.5.0
 
-Smaller two-second status updates, on-demand logs, grouped noncritical session writes and capture suspension on pause. Critical settings/pauses/Switch writes remain immediate. Reload the extension and site tabs after updating. See [measurements and limits](docs/PERFORMANCE.md) and [1.5.0 notes](docs/RELEASE-1.5.0.md).
+Smaller two-second status updates, on-demand logs, grouped noncritical session writes and capture suspension on pause. Critical settings/pauses/Switch writes remain immediate. Reload the extension and site tabs after updating. See [measurements and limits](docs/PERFORMANCE.md) and [1.5.0 notes](docs/RELEASE-1.6.0.md).
 
 ## Integration features retained from 1.4.2
 
@@ -28,7 +32,7 @@ Chrome 120+ (or a compatible Chromium browser), Ragebot Pro with an HTTP(S) Hub 
 
 ## Install
 
-Download the [1.5.0 ZIP](https://github.com/steering/rb4-integration-suite/releases/tag/v1.5.0), extract to a permanent folder, and open `chrome://extensions`. Enable Developer mode, select **Load unpacked**, and choose the folder containing `manifest.json`. Open the toolbar popup and its English/Portuguese **How To** guide.
+Download the [1.6.0 ZIP](https://github.com/steering/rb4-integration-suite/releases/tag/v1.6.0), extract to a permanent folder, and open `chrome://extensions`. Enable Developer mode, select **Load unpacked**, and choose the folder containing `manifest.json`. Open the toolbar popup and its English/Portuguese **How To** guide.
 
 Avoid competing capture/preset extensions on the same site tabs.
 
@@ -88,7 +92,7 @@ npm run package
 node scripts/check-package.js --checksums
 ```
 
-**86 automated tests** cover contracts, migration, independent concurrent connections, quiet offline handling, save compatibility and PresetClicker lifecycle. Browser UI checks cover navigation, edits, stale replies and failure states. Real unpacked-extension checks in isolated Edge profiles verify storage and enabled states after a full browser restart. Installer preview/update/backup/hash checks pass in Windows PowerShell 5.1 and PowerShell 7. The user reported the latest build valid before publication; this is not proof of live import for every module. See [validation scope](docs/VALIDATION.md).
+**89 automated tests** cover contracts, migration, independent concurrent connections, quiet offline handling, save compatibility and PresetClicker lifecycle. Browser UI checks cover navigation, edits, stale replies and failure states. Real unpacked-extension checks in isolated Edge profiles verify storage and enabled states after a full browser restart. Installer preview/update/backup/hash checks pass in Windows PowerShell 5.1 and PowerShell 7. The user reported the latest build valid before publication; this is not proof of live import for every module. See [validation scope](docs/VALIDATION.md).
 
 Optional browser scripts: configure PLAYWRIGHT_MODULE plus CHROME_PATH for `node scripts/browser-ui.cjs` (mocked browser APIs), or EXTENSION_BROWSER_PATH for `node scripts/extension-ui.cjs` (real unpacked extension). These are development dependencies only. Test profiles/results and Git history are excluded from packages.
 

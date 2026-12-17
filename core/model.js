@@ -50,7 +50,7 @@ export function normalizeConfig(value = {}) {
     const name = String(p.name || '').trim();
     const interval = Number(p.interval);
     if (!name || name.length > 256 || !Number.isInteger(interval) || interval < 1 || interval > 86400 || !Array.isArray(p.days) || p.days.length !== 7) throw new Error('Each preset needs a name, 1–86400 seconds, and seven day flags.');
-    return {name, interval, days: p.days.map(Boolean)};
+    return {name, interval, days: p.days.map(Boolean), enabled:p.enabled!==false};
   }) : [];
   if (presets.length > 100) throw new Error('Maximum 100 presets.');
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.resetTime)) throw new Error('Invalid reset time.');
@@ -74,7 +74,7 @@ export function dailyQueue(config, now = new Date()) {
   if (now < reset) day.setDate(day.getDate()-1);
   else reset.setDate(reset.getDate()+1);
   const dayIndex = (day.getDay()+6)%7;
-  const queue = config.presets.filter(p => p.days[dayIndex]);
+  const queue = config.presets.filter(p => p.enabled!==false && p.days[dayIndex]);
   const dateKey = [day.getFullYear(),day.getMonth()+1,day.getDate()].join('-');
   return {queue, signature: JSON.stringify([dateKey,queue]), resetAt: reset.getTime()};
 }

@@ -18,7 +18,7 @@ const root=path.resolve(__dirname,'..');
    const conn=()=>({pause:null,lastPost:null,active:0,waiting:0,metrics:{captured:0,accepted:0,failed:0,dropped:0,httpMs:0}});
    window.rejectHealth=localStorage.getItem('testRejectHealth')==='true';window.legacyStatus=localStorage.getItem('legacyStatus')==='true';window.offline=true;window.calls=[];window.saved=()=>config;window.grant=true;window.testLogs=[];window.testLogsVersion=0;
    function state(m,light){return {...(!light||m.configRevision!=='v'+configVersion?{config:structuredClone(config)}:{}),configRevision:'v'+configVersion,...(!light||m.includeLogs&&m.logsRevision!=='l'+window.testLogsVersion?{logs:structuredClone(window.testLogs)}:{}),logsRevision:'l'+window.testLogsVersion,queue:{},owner:null,metrics:{},connections:{SCANNER:conn(),ISCOPE:conn()}};}
-   window.chrome={permissions:{async request(args){calls.push({permission:args});return window.grant;}},runtime:{getManifest:()=>({version:'1.5.0'}),async sendMessage(m){
+   window.chrome={permissions:{async request(args){calls.push({permission:args});return window.grant;}},runtime:{getManifest:()=>({version:'1.6.0'}),async sendMessage(m){
     calls.push(m);
     if(m.kind==='rb4.status'&&window.legacyStatus)return {success:false,error:'Unknown command.'};
     if(m.kind==='rb4.health'&&window.rejectHealth)return {success:false,error:'Connection check unavailable (test).'};
@@ -132,6 +132,18 @@ const root=path.resolve(__dirname,'..');
   await page.evaluate(()=>localStorage.setItem('legacyStatus','true'));await page.reload();
   await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');
   assert.equal(await page.locator('#pState').textContent(),'Enabled');
-  assert.deepEqual(errors,[]);console.log('UI passed: 8 pages, compact popup, 3 detached widths, lightweight status and legacy fallback, stable metric nodes and on-demand logs, legacy ok-only save/readback, stale-refresh save regression, saved fields after reopen, failed-save draft preservation, enabled Dashboard with failing health RPC, dashboard card click/keyboard navigation, editable custom addresses and selected default reset, two connection drafts, permission denial, save-before-open, window/tab RPC, selected probe, Portuguese guide; mocked Chrome API.');
+  await page.evaluate(()=>{const c=JSON.parse(localStorage.getItem('testConfig'));c.presets=Array.from({length:6},(_,i)=>({name:'Preset '+i,interval:20,days:Array(7).fill(true)}));localStorage.setItem('testConfig',JSON.stringify(c));});
+  await page.reload();await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');await page.locator('nav [data-page="preset"]').click();
+  assert.equal(await page.locator('.preset-enabled:checked').count(),6);
+  await page.locator('.preset-enabled').first().uncheck();
+  await page.locator('.preset-actions button').filter({hasText:'Edit'}).first().click();
+  await page.locator('.preset-name').first().fill('Preserved name');
+  await page.locator('.preset-actions button[aria-label="Move preset down"]').first().click();
+  await page.locator('#preset .save').click();await page.waitForFunction(()=>!document.querySelector('#preset .save').disabled&&document.querySelector('#notice').textContent==='Settings saved.');
+  assert.equal((await page.evaluate(()=>saved())).presets[1].enabled,false);
+  await page.reload();await page.waitForFunction(()=>document.querySelector('#health').textContent==='Service worker connected');await page.locator('nav [data-page="preset"]').click();
+  assert.equal(await page.locator('.preset-name').nth(1).inputValue(),'Preserved name');assert.equal(await page.locator('.preset-enabled').nth(1).isChecked(),false);
+  for(const width of [1900,1366,760,390]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);if(width===1900)assert.equal(await page.locator('#presets').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),4);}
+  assert.deepEqual(errors,[]);console.log('UI passed: preset migration, enable/edit/reorder/save/reopen, 4 wide columns and narrow layouts, plus existing navigation/connections/performance regressions.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

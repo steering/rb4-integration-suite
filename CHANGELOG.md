@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 — 2026-12-17
+
+- Responsive preset cards with individual enable flags, inline editing and order controls. Preserve legacy presets and connections on migration. See docs/RELEASE-1.6.0.md.
+
+
 ## 1.5.0 — 2026-12-03
 
 - Compact revisioned status/config/log requests; update visible UI every two seconds and reuse unchanged metric nodes. Cache Connection availability RPCs.

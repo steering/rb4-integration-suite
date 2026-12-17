@@ -62,13 +62,20 @@ async function checkCaptureControl(context,page){
    }
    const persisted=await page.evaluate(async()=>{const {rb4Config}=await chrome.storage.local.get('rb4Config');return {sameKey:rb4Config.apiKey===rb4Config.iscopeApiKey,postUrl:rb4Config.postUrl,iscopePostUrl:rb4Config.iscopePostUrl};});
    assert.deepEqual(persisted,{sameKey:true,postUrl:'http://localhost:8181/ScoutPost',iscopePostUrl:'http://127.0.0.1:8182/ScoutPost'});
-   if(!legacy)await checkCaptureControl(context,page);
+   if(!legacy){
+    await page.evaluate(async()=>{const c=(await chrome.storage.local.get('rb4Config')).rb4Config;c.presets=[{name:'Legacy saved preset',interval:35,days:[true,false,true,false,true,false,true]}];await chrome.storage.local.set({rb4Config:c});});
+    await context.close();context=await chromium.launchPersistentContext(profile,options);page=await context.newPage();await page.goto('chrome-extension://'+id+'/ui/index.html?window=1');await page.waitForFunction(()=>document.querySelector('#pState').textContent==='Enabled');
+    await page.locator('nav [data-page="preset"]').click();assert.equal(await page.locator('.preset-enabled').isChecked(),true);await page.locator('.preset-enabled').uncheck();await page.locator('#preset .save').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Settings saved.');
+    assert.equal(await page.evaluate(async()=>(await chrome.storage.local.get('rb4Config')).rb4Config.presets[0].enabled),false);
+    await checkCaptureControl(context,page);
+   }
    await context.close();context=await chromium.launchPersistentContext(profile,options);
    page=await context.newPage();await page.goto('chrome-extension://'+id+'/ui/index.html?window=1');await page.waitForFunction(()=>document.querySelector('#pState').textContent==='Enabled');
    for(const id of ['pState','sState','iState'])assert.equal(await page.locator('#'+id).textContent(),'Enabled');
    await page.locator('nav [data-page="connection"]').click();assert.equal(await page.locator('#postUrl').inputValue(),'http://localhost:8181');assert.equal(await page.locator('#apiKey').inputValue(),key);
    await page.locator('#connectionModule').selectOption('ISCOPE');assert.equal(await page.locator('#postUrl').inputValue(),'http://127.0.0.1:8182');assert.equal(await page.locator('#apiKey').inputValue(),key);
-   console.log('Real extension passed: '+(legacy?'legacy ok-only acknowledgment / no health RPC':'current worker')+'; both connections, same key, enabled cards and browser-restart persistence.');
+   if(!legacy){await page.locator('nav [data-page="preset"]').click();assert.equal(await page.locator('.preset-enabled').isChecked(),false);assert.equal(await page.locator('.preset-name').inputValue(),'Legacy saved preset');}
+   console.log('Real extension passed: '+(legacy?'legacy ok-only acknowledgment / no health RPC':'current worker with migrated preset disable persistence')+'; both connections, same key, enabled cards and browser-restart persistence.');
   }finally{await context?.close();}
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});

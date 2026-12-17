@@ -25,7 +25,7 @@
   },
   {
     "path": "CHANGELOG.md",
-    "sha256": "ba65f2b99ec9e4f380da6843f36dad50089928ba755f74ab115441343a7031b8"
+    "sha256": "e733ff3c7a0cf53b54633814e0bd12306358836ab1d5478b31a3cbe5aee47328"
   },
   {
     "path": "CONTRIBUTING.md",
@@ -37,7 +37,7 @@
   },
   {
     "path": "Install-Update.ps1",
-    "sha256": "82f999a0e1fedd516f0d5e1ce3eeee9322c6c7a4eb898bd1271d5eb697ec705c"
+    "sha256": "59e24cc47521d2d0ad913e7b2c54716545a92222092c0b0a58a634695ef3b12c"
   },
   {
     "path": "LICENSE",
@@ -45,11 +45,11 @@
   },
   {
     "path": "README.md",
-    "sha256": "8ad55b2378f9d2ae052123ad0b331afed9e28e4a81f799f5e414599fb50a7a62"
+    "sha256": "5476851c820133e7c21bb88e17e385f09120ac155cb974beec0696ba52ea902f"
   },
   {
     "path": "README.pt-BR.md",
-    "sha256": "1da699e80b8b1efb6a89cc1d9e37d73edfec54db4140104854f05dd4a9154f89"
+    "sha256": "aafc6c663c3f3c546dc334f6030dbebed1af4611fbfc66113fdc8694326e8eb1"
   },
   {
     "path": "SUPPORT.md",
@@ -85,7 +85,7 @@
   },
   {
     "path": "core/model.js",
-    "sha256": "45b4559815bc9f329f17055f9d22db97a3c9d399b76d22719cc576fae030245d"
+    "sha256": "f559e6243bef09500c1e483335a16a6bc104bca58ec02577a1091ffbc16fa83a"
   },
   {
     "path": "core/session-batcher.js",
@@ -148,8 +148,12 @@
     "sha256": "1b442188113f32e39c15cccd567a4a8c583433e994e1779790d2fda69aaf5713"
   },
   {
+    "path": "docs/RELEASE-1.6.0.md",
+    "sha256": "19eeafe2e84541b1deeb8ecb9b01bff7317b2b50481e218b2c85506040bb0857"
+  },
+  {
     "path": "docs/VALIDATION.md",
-    "sha256": "2ca935f3380b2073377d35e9c4a2ecc0aa620f47f120d10b1b0aa93bbf361b33"
+    "sha256": "072a931e51a1ad1ed510e778e1e69ad1996a5c1c409c95149f569747e956ed3a"
   },
   {
     "path": "icons/icon128.png",
@@ -169,7 +173,7 @@
   },
   {
     "path": "manifest.json",
-    "sha256": "0f86b6b94d0b5494bce94eccdba350b377133ed70e479ae58c6430b132b0e4f9"
+    "sha256": "61402d192a61558e49f160e3f4a08ff2680134117f23eb9337c0dde2038d2144"
   },
   {
     "path": "modules/bridge.js",
@@ -189,7 +193,7 @@
   },
   {
     "path": "package.json",
-    "sha256": "ce97017e8abb9a4134e1984748e3475f5429596c3f63a6479c532ed19541024c"
+    "sha256": "38765ae9cd2af1daad96d2ec26db529ec7443b9183c8c7feef6f07633ec596de"
   },
   {
     "path": "scripts/benchmark-performance.js",
@@ -197,15 +201,15 @@
   },
   {
     "path": "scripts/browser-ui.cjs",
-    "sha256": "162fbf3ece59473ae86e332761807eeadceaea3b3151e10b333857dd97c4cec5"
+    "sha256": "79803847207f4473e68eee4354344b66675d4a974b1352f48f67981630dcac22"
   },
   {
     "path": "scripts/check-package.js",
-    "sha256": "5e9785f33b002e016f35d6b17c186fbf41e0369a2ceff6a28b4b5c678b50cf25"
+    "sha256": "5eb58aab80cd63f9f60602f606f42e31e6ce25b889a49109cd5acb14af35b33a"
   },
   {
     "path": "scripts/extension-ui.cjs",
-    "sha256": "a69c4825fb39e71301674c3e6458c4873b7aa2ab14d09de823b00a752816af87"
+    "sha256": "4bee8eb412c72bdc56c7bfe6583a0e739ee716ed6c73f1edb4f1cb18b2ee46e5"
   },
   {
     "path": "scripts/package.js",
@@ -256,6 +260,10 @@
     "sha256": "6ec154a792acfd16a318edb87f67df4863d3ae8a266869b5860a9e26669d0e13"
   },
   {
+    "path": "tests/preset-enabled.test.js",
+    "sha256": "80684d95b9cd86e92f2b7c90355e8c41ce7dfe86df4bfa80de24da480d9f62d3"
+  },
+  {
     "path": "tests/save-settings.test.js",
     "sha256": "51d3f534d5e9186410ae5a605b00734907579186070bbb5a39d401d557a0ba47"
   },
@@ -281,7 +289,7 @@
   },
   {
     "path": "ui/app.js",
-    "sha256": "fe975f3dc5d394e222aa3aa5c8c025e3acd42cad9ea898365bdfb86f509ad114"
+    "sha256": "9805fee56f58efb21dade6f9f0d2543994772b42e6a19ab7fa4d1b7d168cb7d3"
   },
   {
     "path": "ui/help.js",
@@ -293,7 +301,15 @@
   },
   {
     "path": "ui/index.html",
-    "sha256": "36631a963886ddec82fb951f0e46603bbb4308a066c68e200233bc782683e11c"
+    "sha256": "a76122489be9526e6771af219e992a180f8993ab6f670bcd2ffa35030c6e5ddd"
+  },
+  {
+    "path": "ui/preset-editor.js",
+    "sha256": "49ddadcf7dc61cf0250ab3aa94b4f5a6656f1dcd5d750802bd223558a165bdcb"
+  },
+  {
+    "path": "ui/presets.css",
+    "sha256": "0e0c84b475beef15d18bd675258bebfff396456ce943ccdccb3c659c70997d49"
   },
   {
     "path": "ui/save-settings.js",

@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: GPL-3.0-only; Copyright (C) 2026 Steering. */
+#presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;align-items:start;counter-reset:preset}
+#presets .preset-row{margin:0;padding:16px;min-width:0;counter-increment:preset}
+.preset-card-head .check{align-items:flex-start;margin:0;overflow-wrap:anywhere}
+.preset-card-head strong:before{content:counter(preset,decimal-leading-zero) ' · ';font-size:11px;font-weight:400;color:var(--muted)}
+.preset-summary{font-size:12px;color:var(--muted);margin:14px 0;overflow-wrap:anywhere;min-height:36px}
+.preset-actions{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--border);padding-top:12px}
+.preset-actions button{padding:8px 12px}
+.preset-editor{border-top:1px solid var(--border);margin-top:14px;padding-top:14px}
+.preset-editor .days{display:flex;flex-wrap:wrap;gap:8px}
+.preset-editor .days label{display:flex;align-items:center;gap:3px;font-size:11px;margin:0}
+.preset-disabled{background:var(--nav)}
+#preset>.save{position:sticky;bottom:0;box-shadow:0 0 0 6px var(--bg)}
+@media(min-width:1500px){#presets{grid-template-columns:repeat(4,minmax(0,1fr))}}
